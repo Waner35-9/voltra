@@ -1,7 +1,7 @@
 # Paiement
 
 ## Offres
-- Essai gratuit de 7 jours avec carte, sur tout, une seule fois par adresse e-mail. Pas de plan gratuit, pas d'accès à vie.
+- **Offre depuis le 8 décembre 2026 (choix de Waner, inspirée de Hormozi)** : plan complet visible et 1re séance guidée offerte, sans carte. Ensuite paiement direct, sans essai. Garantie « satisfait ou remboursé 14 jours », qui est la rétractation déjà en place. Les essais de 7 jours en cours continuent chez Stripe.
 - Mensuel : 14,99 €/mois, sans promotion.
 - Annuel : 74,99 €/an, sélectionné par défaut, affiché 6,25 €/mois avec le badge -58 %. Première année à 56,24 € (-25 %), puis 74,99 €.
 - Coach sans plafond de messages pour l'instant.
@@ -15,7 +15,8 @@
 ## Comportement
 - `stripe-checkout` prend le compte et l'e-mail dans le jeton de connexion, jamais dans ce qu'envoie le navigateur.
 - La page Stripe est habillée depuis `stripe-checkout` (fond sombre, bouton vert, icône, phrase « rien n'est prélevé aujourd'hui »), choix A de Waner le 24 novembre 2026. Si Stripe refuse cet habillage, la session est recréée sans lui.
-- Une adresse qui a déjà un abonnement chez Stripe, même résilié, paie tout de suite : pas d'essai, mais le même prix (coupon gardé). `PricingScreen` le demande avec `action: "eligibilite"` pour ne pas annoncer « rien à payer » ; c'est le serveur qui décide.
+- `stripe-checkout` ne met plus d'essai. `action: "eligibilite"` répond toujours `essai: false`, pour les anciennes versions de l'app restées en cache.
+- Page d'abonnement : comparaison avec un préparateur physique (~200 €/mois, jamais en prix barré, car ce n'est pas un ancien prix), ce que débloque Pro, garantie 14 jours.
 - `checkout.session.completed` passe `profiles.is_pro` à vrai, `customer.subscription.deleted` à faux. Répond 500 en cas d'échec pour que Stripe réessaie.
 - **Une résiliation arrive de Stripe avec `cancel_at`, et `cancel_at_period_end` reste faux** : tester les deux champs (`stripe-portal`). Réactiver : vider `cancel_at`.
 - Pas de rappel de fin d'essai si l'abonnement est déjà résilié (`stripe-webhook`).

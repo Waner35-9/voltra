@@ -730,8 +730,8 @@ const OBJECTIFS_PAR_SPORT = {
 const OBJECTIFS = [];
 const NIVEAUX = ["Debutant", "Intermediaire", "Avance"];
 const PLANS = [
-  { id: "annual", label: "Annuel", price: 74.99, displayPrice: "6,25 €", unit: "/ mois", priceDetail: "7 jours gratuits, puis 56,24 € la 1ère année (−25 %), puis 74,99 €/an", savings: "−58 %", badge: "LE PLUS POPULAIRE" },
-  { id: "monthly", label: "Mensuel", price: 14.99, displayPrice: "14,99 €", unit: "/ mois", priceDetail: "7 jours gratuits, puis 14,99 €/mois", savings: null, badge: null },
+  { id: "annual", label: "Annuel", price: 74.99, displayPrice: "6,25 €", unit: "/ mois", priceDetail: "56,24 € la 1ère année (−25 %), puis 74,99 €/an", savings: "−58 %", badge: "LE PLUS POPULAIRE" },
+  { id: "monthly", label: "Mensuel", price: 14.99, displayPrice: "14,99 €", unit: "/ mois", priceDetail: "14,99 €/mois, sans engagement", savings: null, badge: null },
 ];
 
 // ─────────────────────────────────────────────
@@ -2088,7 +2088,7 @@ function WelcomeScreen({ onStart, onLogin }) {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </PrimaryButton>
         <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 12, color: DS.colors.textSec, textAlign: "center", marginTop: 12 }}>
-          {lireInvitation() ? "🎁 Tu es invité : accès offert, sans carte bancaire" : "2 minutes · 7 jours d'essai gratuit"}
+          {lireInvitation() ? "🎁 Tu es invité : accès offert, sans carte bancaire" : "2 minutes · 1re séance offerte, sans carte"}
         </p>
         <button onClick={onLogin} style={{ width: "100%", height: 52, marginTop: 16, borderRadius: DS.radius.full, background: "transparent", border: `1.5px solid ${DS.colors.border}`, color: DS.colors.textPrimary, fontFamily: "'Inter',sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
           Se connecter
@@ -2141,7 +2141,7 @@ function SplashScreen({ onDone }) {
 // DOCUMENTS LEGAUX
 // ─────────────────────────────────────────────
 const LEGAL_EMAIL = "contact.voltra1@gmail.com";
-const LEGAL_DATE = "6 novembre 2026";
+const LEGAL_DATE = "8 décembre 2026";
 // À compléter par Erwan : affichés automatiquement dès qu'ils sont renseignés
 const LEGAL_SIRET = "";
 const LEGAL_STATUT = "";
@@ -2154,11 +2154,11 @@ const LEGAL_DOCS = {
       ["1. Objet", "Voltra est une application web de préparation physique qui génère des programmes d'entraînement personnalisés grâce à l'intelligence artificielle, et propose un coach virtuel (Ace). Les présentes conditions encadrent l'utilisation de l'application et la vente des abonnements. En créant un compte, tu les acceptes."],
       ["2. Éditeur", `Voltra, édité par Erwan Mantouba, Rennes (35000), France. Contact : ${LEGAL_EMAIL}.`],
       ["3. Compte et âge", `Tu dois avoir au moins 15 ans pour créer un compte. L'abonnement doit être souscrit par une personne majeure ou par un parent. Si un mineur s'est abonné sans cet accord, son représentant légal peut écrire à ${LEGAL_EMAIL} : l'abonnement est arrêté et remboursé, et le compte supprimé sur simple demande. Tu es responsable de la confidentialité de tes identifiants et des informations que tu fournis, qui doivent être exactes.`],
-      ["4. Offres et prix", "Voltra propose deux abonnements, mensuel et annuel, avec un essai gratuit de 7 jours. Une carte bancaire est demandée pour démarrer l'essai, mais aucun paiement n'est prélevé pendant celui-ci. Sans résiliation avant la fin de l'essai, l'abonnement démarre automatiquement et le premier paiement est prélevé. Un e-mail de rappel est envoyé avant la fin de l'essai. L'essai n'est proposé qu'une seule fois par adresse e-mail : si tu as déjà été abonné, le premier paiement est prélevé dès la souscription. Les tarifs en vigueur sont affichés dans l'application, toutes taxes comprises, avant le paiement. Les paiements sont traités de façon sécurisée par Stripe ; Voltra n'a jamais accès à tes données bancaires."],
+      ["4. Offres et prix", "Sans abonnement, tu peux découvrir ton plan et faire une première séance guidée gratuitement, sans carte bancaire. Voltra propose ensuite deux abonnements, mensuel et annuel. Le premier paiement est prélevé dès la souscription, puis à chaque renouvellement, jusqu'à ta résiliation. Les tarifs en vigueur sont affichés dans l'application, toutes taxes comprises, avant le paiement. Les paiements sont traités de façon sécurisée par Stripe ; Voltra n'a jamais accès à tes données bancaires."],
       ["5. Abonnements et résiliation", `Les abonnements se renouvellent automatiquement à chaque échéance (mensuelle ou annuelle) jusqu'à résiliation. Tu peux résilier à tout moment, en quelques clics, depuis ton profil (« Gérer mon abonnement »), ou en écrivant à ${LEGAL_EMAIL} ; la résiliation prend effet à la prochaine échéance et l'accès Pro reste actif jusqu'à la fin de la période déjà payée. Une réduction de bienvenue peut s'appliquer à la première année de l'abonnement annuel uniquement, dans les conditions affichées lors de l'offre.`],
-      ["6. Droit de rétractation", `Tu disposes de 14 jours à compter de ta souscription pour te rétracter, sans avoir à te justifier et sans frais.\n\nComment faire : dans ton profil, ouvre « Gérer mon abonnement », choisis « Renoncer au contrat ici », puis « Confirmer la rétractation ». Tu peux aussi nous écrire à ${LEGAL_EMAIL}, avec le modèle ci-dessous ou toute autre déclaration claire. Nous t'envoyons un accusé de réception par e-mail.\n\nEffets : ton abonnement et ton accès Pro s'arrêtent immédiatement, et nous te remboursons intégralement tous les paiements effectués, au plus tard 14 jours après ta demande, par le même moyen de paiement. Pendant l'essai gratuit, rien n'a été prélevé : il n'y a rien à rembourser.\n\nModèle de rétractation :\nÀ l'attention de Voltra, Erwan Mantouba, Rennes (35000), France, ${LEGAL_EMAIL}.\nJe vous notifie par la présente ma rétractation du contrat portant sur l'abonnement Voltra Pro.\nSouscrit le : ...\nNom et e-mail du compte : ...\nDate : ...`],
+      ["6. Droit de rétractation", `Tu disposes de 14 jours à compter de ta souscription pour te rétracter, sans avoir à te justifier et sans frais.\n\nComment faire : dans ton profil, ouvre « Gérer mon abonnement », choisis « Renoncer au contrat ici », puis « Confirmer la rétractation ». Tu peux aussi nous écrire à ${LEGAL_EMAIL}, avec le modèle ci-dessous ou toute autre déclaration claire. Nous t'envoyons un accusé de réception par e-mail.\n\nEffets : ton abonnement et ton accès Pro s'arrêtent immédiatement, et nous te remboursons intégralement tous les paiements effectués, au plus tard 14 jours après ta demande, par le même moyen de paiement. Si tu étais en essai gratuit, rien n'a été prélevé : il n'y a rien à rembourser.\n\nModèle de rétractation :\nÀ l'attention de Voltra, Erwan Mantouba, Rennes (35000), France, ${LEGAL_EMAIL}.\nJe vous notifie par la présente ma rétractation du contrat portant sur l'abonnement Voltra Pro.\nSouscrit le : ...\nNom et e-mail du compte : ...\nDate : ...`],
       ["7. Santé et sécurité — important", "Voltra fournit des conseils sportifs généraux et ne remplace en aucun cas un avis médical. Avant de commencer un programme, consulte un médecin, surtout en cas de blessure, de douleur, de pathologie, de grossesse ou de reprise après une longue pause. Les programmes et les réponses du coach IA sont générés automatiquement : ils peuvent comporter des erreurs et doivent être adaptés à ta condition. Tu t'entraînes sous ta seule responsabilité et tu arrêtes immédiatement en cas de douleur ou de malaise. Dans la mesure permise par la loi, Voltra ne peut être tenu responsable des blessures liées à une mauvaise utilisation du service."],
-      ["8. Utilisation acceptable", "Tu t'engages à ne pas détourner l'application (piratage, extraction automatisée, partage de ton compte, contournement des limites de l'essai gratuit) ni à demander au coach IA des contenus illicites ou dangereux. Voltra peut suspendre un compte en cas d'abus."],
+      ["8. Utilisation acceptable", "Tu t'engages à ne pas détourner l'application (piratage, extraction automatisée, partage de ton compte, contournement des limites de l'offre gratuite) ni à demander au coach IA des contenus illicites ou dangereux. Voltra peut suspendre un compte en cas d'abus."],
       ["9. Propriété intellectuelle", "L'application, son design, sa marque et ses contenus sont protégés. Tu bénéficies d'un droit d'usage personnel, non exclusif et non transférable. Les programmes générés pour toi sont à ton usage personnel."],
       ["10. Disponibilité", "Voltra met tout en œuvre pour assurer un service continu mais ne garantit pas une disponibilité permanente (maintenance, incident, dépendance à des services tiers). Les fonctionnalités peuvent évoluer."],
       ["11. Suppression du compte", `Tu peux demander la suppression de ton compte et de tes données à tout moment à ${LEGAL_EMAIL}. Elle est effectuée dans un délai maximum de 30 jours.`],
@@ -3242,47 +3242,15 @@ const MESSAGES_INVITATION = {
   deja_utilisee: "Ce compte a déjà utilisé une invitation.",
 };
 
-function PricingScreen({ programme, user, cible, invitationErreur, onBack, onLogout }) {
+function PricingScreen({ programme, user, cible, invitationErreur, seanceFaite, onBack, onLogout }) {
   const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
   const [selected, setSelected] = useState("annual");
   const [loading, setLoading] = useState(false);
   const [stripeError, setStripeError] = useState("");
-  const [essai, setEssai] = useState(true);
   const annuel = selected === "annual";
-  const prixPremierPaiement = annuel ? "56,24 €" : "14,99 €";
-  const premierPaiement = new Date(Date.now() + 7 * JOUR_MS).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   const aDate = cible?.date && !cible.open && joursAvant(cible.date) >= 0;
-  const seances = programme?.data_json?.semaines?.[0]?.seances || [];
-
-  const appelerCheckout = async (session, corps) => {
-    const res = await fetch(
-      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`,
-          "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify(corps),
-      }
-    );
-    return res.json();
-  };
-
-  // Le serveur décide de l'essai : ici, on évite juste d'annoncer « rien à payer » à un ancien abonné
-  useEffect(() => {
-    let actif = true;
-    (async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) return;
-        const data = await appelerCheckout(session, { action: "eligibilite" });
-        if (actif && data.essai === false) setEssai(false);
-      } catch {}
-    })();
-    return () => { actif = false; };
-  }, []);
+  const semaines = programme?.data_json?.semaines || [];
+  const nbSemaines = aDate ? Math.max(1, Math.ceil(joursAvant(cible.date) / 7)) : semaines.length;
 
   const handleStripeCheckout = async (planId) => {
     setLoading(true);
@@ -3290,11 +3258,20 @@ function PricingScreen({ programme, user, cible, invitationErreur, onBack, onLog
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setStripeError("Connecte-toi pour continuer."); setLoading(false); return; }
-      const data = await appelerCheckout(session, {
-        plan: planId,
-        success_url: window.location.origin + window.location.pathname,
-        cancel_url: window.location.origin + window.location.pathname,
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+          "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          plan: planId,
+          success_url: window.location.origin + window.location.pathname,
+          cancel_url: window.location.origin + window.location.pathname,
+        }),
       });
+      const data = await res.json();
       if (data.url) { window.location.href = data.url; return; }
       setStripeError("Erreur lors de la redirection. Réessaie.");
     } catch (err) {
@@ -3303,43 +3280,57 @@ function PricingScreen({ programme, user, cible, invitationErreur, onBack, onLog
     setLoading(false);
   };
 
-  const avantages = [
-    ["🗓️", "Ton plan complet, semaine par semaine"],
-    ["🏆", `Séances adaptées à tes ${motsSport().pl}`],
-    ["📈", "Test de performance chaque mois"],
-    ["🤖", "Coach IA illimité pendant tes séances"],
+  // Ce que l'abonnement débloque, en concret
+  const contenu = [
+    ["🗓️", aDate ? `Ton plan jusqu'au ${dateLongue(cible.date)}` : "Ton plan complet, semaine par semaine", nbSemaines > 1 ? `${nbSemaines} semaines construites pour toi` : "Construit pour toi, cycle après cycle"],
+    ["⚖️", "Les charges ajustées à chaque séance", "Selon ce que tu as vraiment soulevé et ressenti"],
+    ["🤖", "Ace, ton coach, sans limite", `Pendant tes séances et à tout moment, sur tes ${motsSport().pl}`],
+    ["📈", "Tests chaque mois et carte du corps", "Tu vois tes muscles progresser niveau par niveau"],
   ];
 
   return (
     <div style={{ minHeight: "100dvh", maxWidth: 430, margin: "0 auto", background: DS.colors.bg, color: DS.colors.textPrimary, position: "relative", isolation: "isolate", overflowX: "clip", padding: `${hautSur(48)} 22px calc(24px + env(safe-area-inset-bottom, 0px))`, fontFamily: "'Inter',sans-serif" }}>
       <Bloom echelle={0.9} />
-      {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 12, padding: 0 }}>← Retour</button>}
+      {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 12, padding: 0 }}>← Retour à mon plan</button>}
       {invitationErreur && <p style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 14, background: DS.colors.surface, boxShadow: DS.shadow.card, fontSize: 13, lineHeight: 1.45, color: DS.colors.textPrimary }}>🎁 {MESSAGES_INVITATION[invitationErreur] || "Ce lien d'invitation n'est plus valable. Demande-en un nouveau à la personne qui t'a invité."}</p>}
-      <p className="v-in" style={{ fontWeight: 800, fontSize: 12, letterSpacing: "0.08em", color: ac }}>TON PLAN T'ATTEND</p>
-      <h1 className="v-in" style={{ "--i": 1, fontWeight: 900, fontSize: 32, lineHeight: 1.02, letterSpacing: "-0.03em", textTransform: "uppercase", margin: "8px 0" }}>
-        {aDate ? <>Sois prêt<br />le <span style={{ color: ac }}>{dateLongue(cible.date)}</span></> : <>Lance <span style={{ color: ac }}>ton plan</span></>}
-      </h1>
 
-      <div className="v-in" style={{ "--i": 2, marginTop: 8 }}>
-        {avantages.map(([ic, t]) => (
-          <div key={t} style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 14, fontWeight: 700, padding: "8px 0" }}>
-            <span style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 12, background: DS.colors.primarySoft, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17 }}>{ic}</span>{t}
+      <p className="v-in" style={{ fontWeight: 800, fontSize: 12, letterSpacing: "0.08em", color: ac }}>{seanceFaite ? "✓ SÉANCE 1 TERMINÉE" : "TON PLAN EST PRÊT"}</p>
+      <h1 className="v-in" style={{ "--i": 1, fontWeight: 900, fontSize: 32, lineHeight: 1.02, letterSpacing: "-0.03em", textTransform: "uppercase", margin: "8px 0 6px" }}>
+        {seanceFaite ? <>Ne t'arrête <span style={{ color: ac }}>pas là</span></> : aDate ? <>Sois prêt<br />le <span style={{ color: ac }}>{dateLongue(cible.date)}</span></> : <>Lance <span style={{ color: ac }}>ton plan</span></>}
+      </h1>
+      <p className="v-in" style={{ "--i": 1, fontSize: 14, color: DS.colors.textSec, lineHeight: 1.45 }}>
+        {seanceFaite
+          ? "Tu as fait ta 1re séance. Tout le reste de ton plan est prêt : débloque-le."
+          : "Un préparateur physique dans ta poche, pour le prix d'un café par semaine."}
+      </p>
+
+      {/* Ancrage : le prix d'un coach face au prix de Voltra */}
+      <div className="v-in" style={{ "--i": 2, display: "flex", gap: 10, marginTop: 16 }}>
+        <div style={{ flex: 1, padding: "12px 14px", borderRadius: 18, background: DS.colors.surface, boxShadow: DS.shadow.card }}>
+          <p style={{ fontSize: 11, fontWeight: 700, color: DS.colors.textSec }}>Préparateur physique</p>
+          <p style={{ fontSize: 20, fontWeight: 900, marginTop: 2, color: DS.colors.textSec }}>~200 €</p>
+          <p style={{ fontSize: 11, color: DS.colors.textSec }}>par mois, 1 séance / semaine</p>
+        </div>
+        <div style={{ flex: 1, padding: "12px 14px", borderRadius: 18, background: DS.colors.surface, boxShadow: `0 0 0 2px ${DS.colors.primary}` }}>
+          <p style={{ fontSize: 11, fontWeight: 700, color: ac }}>Voltra</p>
+          <p style={{ fontSize: 20, fontWeight: 900, marginTop: 2 }}>6,25 €</p>
+          <p style={{ fontSize: 11, color: DS.colors.textSec }}>par mois, toutes tes séances</p>
+        </div>
+      </div>
+
+      <div className="v-in" style={{ "--i": 3, marginTop: 14, background: DS.colors.surface, borderRadius: 20, boxShadow: DS.shadow.card, padding: "4px 14px" }}>
+        {contenu.map(([ic, t, d], i) => (
+          <div key={t} style={{ display: "flex", gap: 12, alignItems: "center", padding: "11px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
+            <span style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 12, background: DS.colors.primarySoft, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17 }}>{ic}</span>
+            <div>
+              <p style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.25 }}>{t}</p>
+              <p style={{ fontSize: 12, color: DS.colors.textSec, lineHeight: 1.35, marginTop: 1 }}>{d}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      {seances.length > 0 && (
-        <div className="v-in" style={{ "--i": 3, background: DS.colors.surface, borderRadius: 18, boxShadow: DS.shadow.card, marginTop: 10, overflow: "hidden" }}>
-          <p style={{ fontSize: 12, fontWeight: 800, color: ac, padding: "12px 14px 4px" }}>TA PREMIÈRE SEMAINE EST PRÊTE</p>
-          {seances.slice(0, 4).map((s, i) => (
-            <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 14px", fontSize: 13, fontWeight: 600, borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
-              <span>{s.titre || `Séance ${i + 1}`}</span><span style={{ color: DS.colors.textSec, fontWeight: 500, whiteSpace: "nowrap" }}>{s.dureeMin || 45} min</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="v-in" style={{ "--i": 4, display: "flex", flexDirection: "column", gap: 12, marginTop: 18 }}>
+      <div className="v-in" style={{ "--i": 4, display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
         {PLANS.map(plan => {
           const on = selected === plan.id;
           return (
@@ -3353,7 +3344,7 @@ function PricingScreen({ programme, user, cible, invitationErreur, onBack, onLog
                     <span style={{ fontSize: 13, color: DS.colors.textSec }}>{plan.unit}</span>
                     {plan.savings && <span style={{ padding: "2px 8px", borderRadius: 99, background: DS.colors.primarySoft, color: ac, fontSize: 11, fontWeight: 800 }}>{plan.savings}</span>}
                   </div>
-                  <p style={{ fontSize: 12, color: DS.colors.textSec, marginTop: 3, lineHeight: 1.4 }}>{essai ? plan.priceDetail : plan.priceDetail.replace("7 jours gratuits, puis ", "")}</p>
+                  <p style={{ fontSize: 12, color: DS.colors.textSec, marginTop: 3, lineHeight: 1.4 }}>{plan.priceDetail}</p>
                 </div>
                 <span style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: `2px solid ${on ? DS.colors.primary : DS.colors.textDim}`, background: on ? DS.colors.primary : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#0B0B0C", fontSize: 13, fontWeight: 900 }}>{on ? "✓" : ""}</span>
               </div>
@@ -3362,27 +3353,19 @@ function PricingScreen({ programme, user, cible, invitationErreur, onBack, onLog
         })}
       </div>
 
-      {essai ? (
-        <div className="v-in" style={{ "--i": 5, display: "flex", margin: "18px 0 16px" }}>
-          {[["Aujourd'hui", "Accès complet"], ["Jour 4", "Rappel par e-mail"], [premierPaiement, `1er paiement : ${prixPremierPaiement}`]].map(([t, d], i) => (
-            <div key={t} style={{ flex: 1, position: "relative", paddingTop: 18, fontSize: 11, color: DS.colors.textSec, lineHeight: 1.3 }}>
-              <span style={{ position: "absolute", top: 3, left: 0, width: 10, height: 10, borderRadius: "50%", background: DS.colors.primary }} />
-              {i < 2 && <span style={{ position: "absolute", top: 7, left: 10, right: 0, height: 2, background: DS.colors.surfaceHigh }} />}
-              <b style={{ display: "block", color: DS.colors.textPrimary, fontSize: 12 }}>{t}</b>{d}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="v-in" style={{ "--i": 5, margin: "18px 0 16px", fontSize: 13, color: DS.colors.textSec, lineHeight: 1.45 }}>
-          Tu as déjà profité de ton essai gratuit. <b style={{ color: DS.colors.textPrimary }}>Premier paiement aujourd'hui : {prixPremierPaiement}.</b>
-        </p>
-      )}
+      {/* Garantie : le risque est pour nous, pas pour l'athlète */}
+      <div className="v-in" style={{ "--i": 5, display: "flex", gap: 12, alignItems: "center", margin: "18px 0 16px", padding: "12px 14px", borderRadius: 18, border: `1.5px dashed ${DS.colors.primary}` }}>
+        <span style={{ fontSize: 26, flexShrink: 0 }}>🛡️</span>
+        <p style={{ fontSize: 13, lineHeight: 1.4 }}><b>Satisfait ou remboursé 14 jours.</b> <span style={{ color: DS.colors.textSec }}>Pas convaincu ? Depuis ton profil, tu es remboursé en entier, sans justification.</span></p>
+      </div>
 
       {stripeError && <p style={{ color: "#FF2D55", fontSize: 12, textAlign: "center", marginBottom: 8 }}>⚠ {stripeError}</p>}
       <PrimaryButton onClick={() => handleStripeCheckout(selected)} disabled={loading} style={{ height: 58 }}>
-        {loading ? "Redirection vers Stripe..." : essai ? "Essayer 7 jours gratuitement" : "Continuer vers le paiement"}
+        {loading ? "Redirection vers le paiement..." : "Débloquer mon plan"}
       </PrimaryButton>
-      <p style={{ fontSize: 12, color: DS.colors.textSec, textAlign: "center", marginTop: 10, lineHeight: 1.4 }}>{essai ? `Carte demandée · Rien à payer aujourd'hui · Annule avant le ${premierPaiement} en quelques clics` : "Paiement aujourd'hui · Résiliable depuis ton profil"}</p>
+      <p style={{ fontSize: 12, color: DS.colors.textSec, textAlign: "center", marginTop: 10, lineHeight: 1.4 }}>
+        {annuel ? "56,24 € aujourd'hui pour 1 an" : "14,99 € aujourd'hui, puis chaque mois"} · Paiement sécurisé · Sans engagement, résiliable en 2 clics
+      </p>
       <p style={{ fontSize: 11, color: DS.colors.textSec, textAlign: "center", marginTop: 6, lineHeight: 1.4 }}>L'abonnement doit être souscrit par une personne majeure ou par un parent.</p>
       {onLogout && <button onClick={onLogout} style={{ display: "block", width: "100%", marginTop: 12, padding: 8, background: "none", border: "none", color: DS.colors.textSec, fontSize: 13, cursor: "pointer" }}>Se déconnecter</button>}
     </div>
@@ -3537,7 +3520,7 @@ function MatchsScreen({ user, onBack }) {
 
 // ─────────────────────────────────────────────
 // DASHBOARD
-function DashboardScreen({ user, isPro, programme, programmeLoading, matchs, derniereSeance, sport: sportProp, onStartSession, onOpenMatchs, onResumeSession, cible, onEditCible, onMissionSuivante, onAbonnement, ouvrirTests, onTestsOuverts }) {
+function DashboardScreen({ user, isPro, seancesFaites = 0, programme, programmeLoading, matchs, derniereSeance, sport: sportProp, onStartSession, onOpenMatchs, onResumeSession, cible, onEditCible, onMissionSuivante, onAbonnement, ouvrirTests, onTestsOuverts }) {
   const stagger = useStaggerUneFois("dashboard");
   const sport = sportProp || "default";
   const [depannage, setDepannage] = useState(false);
@@ -3718,9 +3701,9 @@ function DashboardScreen({ user, isPro, programme, programmeLoading, matchs, der
             </div>
 
             <div style={{ padding: "0 16px 16px" }}>
+              {!isPro && seancesFaites === 0 && <p style={{ fontSize: 13, fontWeight: 700, textAlign: "center", marginBottom: 10, color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>🎁 Ta 1re séance est offerte, sans carte bancaire</p>}
               <PrimaryButton onClick={() => onStartSession(seance)} style={{ height: 54 }}>
-                
-                Démarrer la séance
+                {!isPro && seancesFaites > 0 ? "Débloquer la suite de mon plan" : !isPro ? "Démarrer ma séance offerte" : "Démarrer la séance"}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 4.5V19.5L19 12L7 4.5Z" fill="currentColor" /></svg>
               </PrimaryButton>
             </div>
@@ -5789,7 +5772,7 @@ function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
         </div>
       </div>
       <p style={{ fontSize: 12, color: DS.colors.textSec, marginBottom: 14, lineHeight: 1.45 }}>Tes premières séances se créent juste après. Les suivantes se génèrent au fur et à mesure, selon tes résultats.</p>
-      <PrimaryButton onClick={() => onDone({ type, date, open: ouvert, debut: new Date().toISOString() })} style={{ height: 58 }}>{edition ? "Enregistrer mon plan" : lireInvitation() ? "Continuer →" : "Commencer mes 7 jours gratuits →"}</PrimaryButton>
+      <PrimaryButton onClick={() => onDone({ type, date, open: ouvert, debut: new Date().toISOString() })} style={{ height: 58 }}>{edition ? "Enregistrer mon plan" : lireInvitation() ? "Continuer →" : "Voir mon plan →"}</PrimaryButton>
     </div>
   );
 }
@@ -6949,6 +6932,7 @@ export default function VoltraApp() {
   };
   const [paidPlan, setPaidPlan] = useState(null);
   const [paidEssai, setPaidEssai] = useState(true);
+  const [apresSeanceOfferte, setApresSeanceOfferte] = useState(false);
   const [cycleComplete, setCycleComplete] = useState(false);
 
   useEffect(() => {
@@ -7311,8 +7295,8 @@ export default function VoltraApp() {
     }
     if (ob) {
       // Toujours regenerer apres auth — maintenant on a une session valide
-      setPricingRetour(false);
-      setScreen(invite ? "programme-generating" : "pricing");
+      // Offre : le plan et la 1re séance sont offerts, le paiement vient après
+      setScreen("programme-generating");
       startGeneration(ob);
     } else if (progs && !progs.length) {
       setScreen("onboarding");
@@ -7332,8 +7316,7 @@ export default function VoltraApp() {
     if (user) {
       supabase.auth.updateUser({ data: { cible: nouvelle } });
       startGeneration(onboardingData);
-      setPricingRetour(false);
-      setScreen(isPro ? "programme-generating" : "pricing");
+      setScreen("programme-generating");
     } else {
       setScreen("auth");
     }
@@ -7343,7 +7326,7 @@ export default function VoltraApp() {
     supabase.auth.updateUser({ data: { cible: nouvelle } });
     setScreen("app");
   }} />;
-if (screen === "pricing") return <PricingScreen key={appTheme} programme={programmeActif} user={user} cible={cible} invitationErreur={invitationErreur} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => setScreen("app") : null} />;
+if (screen === "pricing") return <PricingScreen key={appTheme} programme={programmeActif} user={user} cible={cible} invitationErreur={invitationErreur} seanceFaite={apresSeanceOfferte || seancesCount > 0} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => { setApresSeanceOfferte(false); setScreen("app"); } : null} />;
 
   return (
     <div key={`${appTheme}-${screen}`} style={{ maxWidth: 430, margin: "0 auto", position: "relative", minHeight: "100dvh" }}>
@@ -7393,6 +7376,8 @@ if (screen === "pricing") return <PricingScreen key={appTheme} programme={progra
           onBack={() => setSeanceActive(null)}
           onFinish={async (feedback, completedSetsData, exercices, durationMin) => {
             let ecranSuivant = "app";
+            // Séance offerte terminée : on enchaîne sur l'offre, tant que l'élan est là
+            if (!isPro && feedback) { ecranSuivant = "pricing"; setPricingRetour(true); setApresSeanceOfferte(true); }
             try {
               let resultat = null;
               if (programmeActif?.id && feedback) {
@@ -7464,6 +7449,7 @@ if (screen === "pricing") return <PricingScreen key={appTheme} programme={progra
           {activeTab === "dashboard" && (
             <DashboardScreen
               user={user}
+              seancesFaites={seancesCount}
               programme={programmeActif}
               programmeLoading={programmeLoading}
               matchs={matchs}
@@ -7496,10 +7482,16 @@ if (screen === "pricing") return <PricingScreen key={appTheme} programme={progra
                 const { data: { session } } = await supabase.auth.getSession();
                 if (session) {
                   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-                  // Sans abonnement ni essai en cours : direction le paywall
+                  // Sans abonnement : la 1re séance est offerte, sans carte ; ensuite, la page d'abonnement
                   if (!isPro) {
-                    setPricingRetour(true);
-                    setScreen("pricing");
+                    const { count: dejaFaites } = await supabase.from("seances").select("id", { count: "exact", head: true })
+                      .eq("user_id", session.user.id).eq("statut", "faite");
+                    if ((dejaFaites || 0) >= 1) {
+                      setPricingRetour(true);
+                      setScreen("pricing");
+                      return;
+                    }
+                    setSeanceAPreparer(rawSeance);
                     return;
                   }
                   const { count: doneToday } = await supabase

@@ -1,7 +1,7 @@
 # Parcours et écrans
 
 ## Nouveau visiteur
-splash → accueil (`WelcomeScreen`) → questionnaire (`OnboardingScreen`) → objectif (`ObjectifScreen`) → compte (`AuthScreen`) → page d'abonnement (`PricingScreen`) → Stripe → `payment-success` → tableau de bord.
+splash → accueil (`WelcomeScreen`) → questionnaire (`OnboardingScreen`) → objectif (`ObjectifScreen`) → compte (`AuthScreen`) → génération → tableau de bord, avec la 1re séance offerte. À la fin de cette séance : page d'abonnement (`PricingScreen`) → Stripe → `payment-success`.
 Le thème suit le réglage du téléphone au premier lancement (plus d'écran de choix), modifiable dans le profil. Âge, taille et poids sont sur un seul écran « Ton profil ».
 
 ## Utilisateur existant
@@ -9,7 +9,7 @@ Le thème suit le réglage du téléphone au premier lancement (plus d'écran de
 - Déconnecté : accueil, avec le bouton « Se connecter », sans questionnaire.
 - À la connexion, un compte qui a déjà un programme le garde, même s'il a refait le questionnaire. Sans programme ni réponses, il passe par le questionnaire.
 - Mot de passe oublié : le lien connecte la personne, puis `recuperationMdp` impose l’écran « Nouveau mot de passe » avant l’accueil (sinon elle arrivait connectée sans l’avoir changé).
-- Non-Pro qui démarre une séance : page d'abonnement.
+- Non-Pro qui démarre une séance : elle est offerte s'il n'a encore aucune séance faite (compté dans `seances`), sinon page d'abonnement.
 
 ## Ami invité
 Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStorage) et dans l'adresse, pour survivre à « Ouvrir dans Safari », puis activé à la création du compte par la fonction `invitation`. Ce lien contourne le cache du service worker (`navigateFallbackDenylist`), car une ancienne version l'ignorerait. Rouvrir le lien une fois connecté active aussi l'accès. Pas de page d'abonnement ni de carte. Sur iPhone, le code n'existe que dans Safari : créer le compte avant d'installer l'app, donc pas de bloc d'installation sur l'accueil. À la fin de l'accès, retour à la page d'abonnement, avec l'essai de 7 jours encore disponible.

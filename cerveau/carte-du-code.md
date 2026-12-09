@@ -3,7 +3,7 @@
 Générée automatiquement à chaque commit : ne pas modifier à la main.
 Pour lire un bloc : `sed -n 'début,finp' fichier`.
 
-## src/App.jsx (7542 lignes)
+## src/App.jsx (7534 lignes)
 
 Écrans : app, auth, cycle-complete, objectif, objectif-edit, onboarding, payment-success, pricing, programme-generating, splash, welcome
 Tables : avatars, exercices, invitations_utilisees, logs_performance, matchs, profiles, programmes, rappels, seances, tests_performance
@@ -126,130 +126,130 @@ Fonctions SQL : appliquer_deload, calculer_progression, check_deload_needed
   - toggleDouleur : 2764
   - canNext : 2779
 - MESSAGES_INVITATION : 3240-3244
-- PricingScreen : 3245-3394
-- MatchsScreen : 3395-3539
-- DashboardScreen : 3540-3820
-- ecartTest : 3821-3825
-- minSec : 3826-3826
-- valeurTest : 3827-3827
-- semainesEntre : 3828-3829
-- AvantMaintenant : 3830-3883
-- ZONES_CORPS : 3884-3895
-- sansAccents : 3896-3898
-- zonesDepuisMuscles : 3899-3911
-- COULEURS_NIVEAU : 3912-3912
-- rgbNiveau : 3913-3921
-- ZONES_CARTE : 3922-3926
-- chargerImage : 3927-3932
-- peindreCorps : 3933-3990
-- CorpsIllustre : 3991-4012
-- ANCRES_ZONES : 4013-4019
-- NIVEAUX_CORPS : 4020-4021
-- SEUILS_FORCE : 4022-4027
-- SEUILS_VOLUME : 4028-4028
-- palier : 4029-4029
-- PERIODES_CORPS : 4030-4031
-- useSeriesCorps : 4032-4054
-- niveauxEntre : 4055-4074
-- lireSeries : 4075-4099
-- corpsPartage : 4100-4107
-- tNiveau : 4108-4109
-- CarteDuCorps : 4110-4187
-- PARTAGE_DUREE : 4188-4188
-- lisse : 4189-4189
-- entre : 4190-4191
-- dessinerCartePartage : 4192-4314
-- PartageProgression : 4315-4394
-- HistoriqueScreen : 4395-4664
-- callSubscription : 4665-4677
-- AVANTAGES_PRO : 4678-4688
-- SubscriptionScreen : 4689-4944
-- MaSalleScreen : 4945-4977
-- ProfilScreen : 4978-5436
-  - handleAvatarUpload : 4999
-  - openEdit : 5083
-  - memes : 5089
-  - saveEdit : 5093
-- JOUR_MS : 5437-5437
-- CIBLES : 5438-5443
-- dateLocale : 5444-5444
-- isoDans : 5445-5445
-- joursAvant : 5446-5446
-- dateLongue : 5447-5449
-- phasesObjectif : 5450-5466
-- etatPlan : 5467-5480
-- datesDeMatch : 5481-5487
-- adaptationDuJour : 5488-5501
-- cleExercice : 5502-5503
-- ressentisParExercice : 5504-5523
-- poidsLePlusProche : 5524-5531
-- appliquerRessenti : 5532-5547
-- exerciceDepuisFiche : 5548-5562
-- adapterSeance : 5563-5577
-- FORMES : 5578-5585
-- adaptationAvecForme : 5586-5592
-- seanceCourte : 5593-5600
-- Bloom : 5601-5604
-- PLAN_DEBUT : 5605-5607
-- ConstructionPlan : 5608-5670
-- ObjectifScreen : 5671-5797
-- MissionCard : 5798-5839
-- isoDe : 5840-5840
-- lireLocal : 5841-5841
-- ecrireLocal : 5842-5843
-- cleApresCompet : 5844-5846
-- derniereCompet : 5847-5856
-- choixApresCompet : 5857-5863
-- blocCompensation : 5864-5872
-- adaptationApresCompet : 5873-5881
-- SEMAINE_CHARGEE : 5882-5882
-- plusLeger : 5883-5884
-- ApresCompetCard : 5885-5913
-- MATERIEL_DEPANNAGE : 5914-5924
-- MATERIEL_DEPANNAGE_SPORT : 5925-5933
-- genererDepannage : 5934-5943
-- DepannageChargement : 5944-5997
-- DepannageSheet : 5998-6051
-- SemaineCard : 6052-6122
-- TESTS_CATALOGUE : 6123-6143
-- TESTS_PAR_SPORT : 6144-6152
-- COLONNES_TEST : 6153-6154
-- TESTS_PAR_DISCIPLINE : 6155-6163
-- testsDuSport : 6164-6164
-- virgule : 6165-6165
-- INTERVALLE_TEST : 6166-6168
-- comparables : 6169-6174
-- useTests : 6175-6186
-- TestCard : 6187-6202
-- TestScreen : 6203-6279
-- dessinerSlide : 6280-6311
-- CarrouselScreen : 6312-6382
-- BottomNav : 6383-6412
-- FormeDuJour : 6413-6442
-- Interrupteur : 6443-6454
-- progresExercices : 6455-6466
-- virguleKg : 6467-6467
-- RESULTATS_MISSION : 6468-6473
-- BilanMissionScreen : 6474-6559
-- appelerFonction : 6560-6568
-- activerInvitation : 6569-6584
-- lundiCourant : 6585-6590
-- BilanSemaineCard : 6591-6635
-- questionsAce : 6636-6636
-- ACCUEIL_ACE : 6637-6638
-- AceScreen : 6639-6745
-- RappelsCard : 6746-6780
-- JETON_STOP_RAPPELS : 6781-6782
-- RappelsStopScreen : 6783-6802
-- VoltraApp : 6803-7542
-  - changerAbsentes : 6841
-  - chargerRessentis : 6846
-  - profilDeCharges : 6858
-  - remplacerExercice : 6871
-  - launchSeance : 6877
-  - startGeneration : 6934
-  - essayerInvitation : 6944
-  - handleLogout : 7194
+- PricingScreen : 3245-3377
+- MatchsScreen : 3378-3522
+- DashboardScreen : 3523-3803
+- ecartTest : 3804-3808
+- minSec : 3809-3809
+- valeurTest : 3810-3810
+- semainesEntre : 3811-3812
+- AvantMaintenant : 3813-3866
+- ZONES_CORPS : 3867-3878
+- sansAccents : 3879-3881
+- zonesDepuisMuscles : 3882-3894
+- COULEURS_NIVEAU : 3895-3895
+- rgbNiveau : 3896-3904
+- ZONES_CARTE : 3905-3909
+- chargerImage : 3910-3915
+- peindreCorps : 3916-3973
+- CorpsIllustre : 3974-3995
+- ANCRES_ZONES : 3996-4002
+- NIVEAUX_CORPS : 4003-4004
+- SEUILS_FORCE : 4005-4010
+- SEUILS_VOLUME : 4011-4011
+- palier : 4012-4012
+- PERIODES_CORPS : 4013-4014
+- useSeriesCorps : 4015-4037
+- niveauxEntre : 4038-4057
+- lireSeries : 4058-4082
+- corpsPartage : 4083-4090
+- tNiveau : 4091-4092
+- CarteDuCorps : 4093-4170
+- PARTAGE_DUREE : 4171-4171
+- lisse : 4172-4172
+- entre : 4173-4174
+- dessinerCartePartage : 4175-4297
+- PartageProgression : 4298-4377
+- HistoriqueScreen : 4378-4647
+- callSubscription : 4648-4660
+- AVANTAGES_PRO : 4661-4671
+- SubscriptionScreen : 4672-4927
+- MaSalleScreen : 4928-4960
+- ProfilScreen : 4961-5419
+  - handleAvatarUpload : 4982
+  - openEdit : 5066
+  - memes : 5072
+  - saveEdit : 5076
+- JOUR_MS : 5420-5420
+- CIBLES : 5421-5426
+- dateLocale : 5427-5427
+- isoDans : 5428-5428
+- joursAvant : 5429-5429
+- dateLongue : 5430-5432
+- phasesObjectif : 5433-5449
+- etatPlan : 5450-5463
+- datesDeMatch : 5464-5470
+- adaptationDuJour : 5471-5484
+- cleExercice : 5485-5486
+- ressentisParExercice : 5487-5506
+- poidsLePlusProche : 5507-5514
+- appliquerRessenti : 5515-5530
+- exerciceDepuisFiche : 5531-5545
+- adapterSeance : 5546-5560
+- FORMES : 5561-5568
+- adaptationAvecForme : 5569-5575
+- seanceCourte : 5576-5583
+- Bloom : 5584-5587
+- PLAN_DEBUT : 5588-5590
+- ConstructionPlan : 5591-5653
+- ObjectifScreen : 5654-5780
+- MissionCard : 5781-5822
+- isoDe : 5823-5823
+- lireLocal : 5824-5824
+- ecrireLocal : 5825-5826
+- cleApresCompet : 5827-5829
+- derniereCompet : 5830-5839
+- choixApresCompet : 5840-5846
+- blocCompensation : 5847-5855
+- adaptationApresCompet : 5856-5864
+- SEMAINE_CHARGEE : 5865-5865
+- plusLeger : 5866-5867
+- ApresCompetCard : 5868-5896
+- MATERIEL_DEPANNAGE : 5897-5907
+- MATERIEL_DEPANNAGE_SPORT : 5908-5916
+- genererDepannage : 5917-5926
+- DepannageChargement : 5927-5980
+- DepannageSheet : 5981-6034
+- SemaineCard : 6035-6105
+- TESTS_CATALOGUE : 6106-6126
+- TESTS_PAR_SPORT : 6127-6135
+- COLONNES_TEST : 6136-6137
+- TESTS_PAR_DISCIPLINE : 6138-6146
+- testsDuSport : 6147-6147
+- virgule : 6148-6148
+- INTERVALLE_TEST : 6149-6151
+- comparables : 6152-6157
+- useTests : 6158-6169
+- TestCard : 6170-6185
+- TestScreen : 6186-6262
+- dessinerSlide : 6263-6294
+- CarrouselScreen : 6295-6365
+- BottomNav : 6366-6395
+- FormeDuJour : 6396-6425
+- Interrupteur : 6426-6437
+- progresExercices : 6438-6449
+- virguleKg : 6450-6450
+- RESULTATS_MISSION : 6451-6456
+- BilanMissionScreen : 6457-6542
+- appelerFonction : 6543-6551
+- activerInvitation : 6552-6567
+- lundiCourant : 6568-6573
+- BilanSemaineCard : 6574-6618
+- questionsAce : 6619-6619
+- ACCUEIL_ACE : 6620-6621
+- AceScreen : 6622-6728
+- RappelsCard : 6729-6763
+- JETON_STOP_RAPPELS : 6764-6765
+- RappelsStopScreen : 6766-6785
+- VoltraApp : 6786-7534
+  - changerAbsentes : 6824
+  - chargerRessentis : 6829
+  - profilDeCharges : 6841
+  - remplacerExercice : 6854
+  - launchSeance : 6860
+  - startGeneration : 6917
+  - essayerInvitation : 6927
+  - handleLogout : 7178
 
 ## src/Auth.jsx (119 lignes)
 
@@ -436,14 +436,11 @@ Secrets lus (noms seulement) : RAPPELS_SECRET, RESEND_API_KEY, STRIPE_SECRET_KEY
 - contenuEssai : 67-100
 - contenuEmail : 101-261
 
-## supabase/functions/stripe-checkout/index.ts (131 lignes)
+## supabase/functions/stripe-checkout/index.ts (109 lignes)
 
 Secrets lus (noms seulement) : STRIPE_SECRET_KEY, SUPABASE_ANON_KEY, SUPABASE_URL
 
-- json : 10-23
-- JOURS_ESSAI : 24-31
-- lireStripe : 32-41
-- aDejaEteAbonne : 42-131
+- json : 10-109
 
 ## supabase/functions/stripe-portal/index.ts (187 lignes)
 
