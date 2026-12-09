@@ -42,3 +42,8 @@ Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStor
 - Retirer la PWA : ne pas juste enlever le plugin, sinon l'ancien service worker reste sur les téléphones. Déployer d'abord avec `selfDestroying: true` dans `vite.config.ts`.
 - Courbes d'animation : tokens `--ease-out`, `--ease-spring`, `--t-choix`. Animer seulement `transform` et `opacity`.
 - Volet navigateur caché : les animations se figent. Pour une capture : `document.getAnimations()` puis `finish()`.
+
+## Statistiques (PostHog)
+- Tout passe par `src/analytics.js`, lancé dans `src/main.tsx`. Clé `VITE_POSTHOG_KEY` (vide = rien n'est envoyé), serveur EU `VITE_POSTHOG_HOST`. Pas d'enregistrement de session, aucune donnée de santé (poids, âge, taille, douleurs) dans les events.
+- Funnel : `signup_started` (bouton de l'accueil) → `signup_completed` (code à 6 chiffres validé, ou 1re connexion après le lien de confirmation sans programme ; pas une simple reconnexion) → `program_generated` (`startGeneration`) → `paywall_viewed` (`PricingScreen`, provenance onboarding/app) → `subscribe_clicked` (plan) → `subscription_completed` (retour `?paid=true`, une fois par `session_id` grâce à `voltra_evt_*` en localStorage). Une « page vue » par écran (propriété `ecran`). `reinitialiser()` au logout.
+- Consentement : `voltra_analytics` = "refuse" coupe tout ; `couperTracking()` / `autoriserTracking()` prêts pour un futur bandeau RGPD.

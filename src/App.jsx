@@ -6,6 +6,7 @@ import { IllustrationMachine, aUneIllustration } from "./illustrationsMachines";
 import { LogoVoltra } from "./Logo";
 import { InstallPrompt } from "./InstallPrompt";
 import { signalerEcran, marquerSeanceTerminee } from "./pwa";
+import { suivre, suivreUneFois, identifier, reinitialiser, pageVue } from "./analytics";
 
 // Lien de confirmation d'email : on lit l'URL tout de suite, avant que Supabase ne la nettoie
 const URL_AU_CHARGEMENT = window.location.hash + window.location.search;
@@ -2292,7 +2293,7 @@ function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
       return;
     }
     garderCodeEmail(null);
-    await onAuth(data.user);
+    await onAuth(data.user, { nouveauCompte: true }); // analytics : code validé = compte créé
     setLoading(false);
   };
 
@@ -2323,7 +2324,7 @@ function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
         setLoading(false);
         return;
       }
-      onAuth(data.user);
+      onAuth(data.user, { nouveauCompte: true }); // analytics
     } else {
       const { data, error: e } = await avecDelai(supabase.auth.signInWithPassword({ email, password }));
       if (e?.code === "email_not_confirmed") {
@@ -3242,7 +3243,7 @@ const MESSAGES_INVITATION = {
   deja_utilisee: "Ce compte a déjà utilisé une invitation.",
 };
 
-function PricingScreen({ programme, user, cible, invitationErreur, seanceFaite, onBack, onLogout }) {
+function PricingScreen({ programme, user, cible, invitationErreur, seanceFaite, onBack, onLogout, provenance }) {
   const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
   const [selected, setSelected] = useState("annual");
   const [loading, setLoading] = useState(false);
@@ -3251,8 +3252,10 @@ function PricingScreen({ programme, user, cible, invitationErreur, seanceFaite, 
   const aDate = cible?.date && !cible.open && joursAvant(cible.date) >= 0;
   const semaines = programme?.data_json?.semaines || [];
   const nbSemaines = aDate ? Math.max(1, Math.ceil(joursAvant(cible.date) / 7)) : semaines.length;
+  useEffect(() => { suivre("paywall_viewed", { provenance }); }, []); // analytics
 
   const handleStripeCheckout = async (planId) => {
+    suivre("subscribe_clicked", { plan: planId }); // analytics
     setLoading(true);
     setStripeError("");
     try {
@@ -6918,7 +6921,7 @@ export default function VoltraApp() {
     if (genPromiseRef.current) return genPromiseRef.current;
     setProgrammeLoading(true);
     genPromiseRef.current = generateProgramIA(data)
-      .then(async prog => { const p = await attachJours(prog, data.jours); if (p) setProgrammeActif(p); return p; })
+      .then(async prog => { const p = await attachJours(prog, data.jours); if (p) setProgrammeActif(p); if (p) suivre("program_generated", { sport: data?.sport }); return p; })
       .catch(err => { console.error(err); return null; })
       .finally(() => { setProgrammeLoading(false); genPromiseRef.current = null; });
     return genPromiseRef.current;
@@ -6946,6 +6949,9 @@ export default function VoltraApp() {
   useEffect(() => {
     signalerEcran({ theme: appTheme, calme: (screen === "welcome" || screen === "app") && !seanceActive && !programmeLoading });
   }, [appTheme, screen, !!seanceActive, programmeLoading]);
+
+  useEffect(() => { if (screen !== "splash") pageVue(screen); }, [screen]); // analytics : une « page vue » par écran
+  useEffect(() => { if (user?.id) identifier(user.id); }, [user?.id]); // analytics : relie les events au compte
 
   const ecranPrecedent = useRef(screen);
   // Transition douce à chaque changement d'écran ou d'onglet (opacité seulement, pour ne pas décaler les éléments fixés)
@@ -7112,6 +7118,7 @@ export default function VoltraApp() {
       const isPaid = params.get("paid") === "true";
       const paidPlanParam = params.get("plan") || "monthly";
       if (isPaid && userRef.current) {
+        suivreUneFois(`paid_${params.get("session_id") || paidPlanParam + "_" + userRef.current.id}`, "subscription_completed", { plan: paidPlanParam }); // analytics
         window.history.replaceState({}, document.title, window.location.pathname);
         setPaidPlan(paidPlanParam);
         setPaidEssai(params.get("essai") !== "0");
@@ -7177,6 +7184,7 @@ export default function VoltraApp() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    reinitialiser(); // analytics
     setProgrammeActif(null);
     setSportActif(null);
     setOnboardingData(null);
@@ -7239,7 +7247,7 @@ export default function VoltraApp() {
       .then(({ count }) => { if (count) setSeancesCount(count); });
   }, [screen, user]);
 
-  if (screen === "welcome") return <div key={appTheme}><WelcomeScreen onStart={() => setScreen("onboarding")} onLogin={() => setScreen("auth")} /></div>;
+  if (screen === "welcome") return <div key={appTheme}><WelcomeScreen onStart={() => { suivre("signup_started"); setScreen("onboarding"); }} onLogin={() => setScreen("auth")} /></div>;
   if (screen === "splash") return <SplashScreen onDone={() => setSplashDone(true)} />;
   if (screen === "payment-success") return <PaymentSuccessScreen
     plan={paidPlan}
@@ -7268,7 +7276,7 @@ export default function VoltraApp() {
     onContinue={() => setScreen("app")}
     onTests={() => { setOuvrirTests(true); setScreen("app"); }}
   />;
-  if (screen === "auth") return <AuthScreen confirmation={authConfirmation} onboardingData={onboardingData} onBack={onboardingData || authConfirmation ? null : () => setScreen("welcome")} onAuth={async (u) => {
+  if (screen === "auth") return <AuthScreen confirmation={authConfirmation} onboardingData={onboardingData} onBack={onboardingData || authConfirmation ? null : () => setScreen("welcome")} onAuth={async (u, infos) => {
     setUser(u);
     userRef.current = u;
     const invite = await essayerInvitation();
@@ -7292,6 +7300,11 @@ export default function VoltraApp() {
     if (ob?.cible) {
       setCibleEtat(ob.cible);
       supabase.auth.updateUser({ data: { cible: ob.cible } });
+    }
+    // analytics : création de compte (code validé, ou lien de confirmation suivi de la 1re connexion)
+    if (infos?.nouveauCompte || (authConfirmation && !progs?.length)) {
+      identifier(u.id, { sport: ob?.sport || null, niveau: ob?.niveau || null, objectif: ob?.cible?.type || ob?.objectif || null });
+      suivre("signup_completed", { sport: ob?.sport || null });
     }
     if (ob) {
       // Toujours regenerer apres auth — maintenant on a une session valide
@@ -7326,7 +7339,7 @@ export default function VoltraApp() {
     supabase.auth.updateUser({ data: { cible: nouvelle } });
     setScreen("app");
   }} />;
-if (screen === "pricing") return <PricingScreen key={appTheme} programme={programmeActif} user={user} cible={cible} invitationErreur={invitationErreur} seanceFaite={apresSeanceOfferte || seancesCount > 0} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => { setApresSeanceOfferte(false); setScreen("app"); } : null} />;
+if (screen === "pricing") return <PricingScreen key={appTheme} provenance={apresSeanceOfferte ? "apres_seance_offerte" : "app"} programme={programmeActif} user={user} cible={cible} invitationErreur={invitationErreur} seanceFaite={apresSeanceOfferte || seancesCount > 0} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => { setApresSeanceOfferte(false); setScreen("app"); } : null} />;
 
   return (
     <div key={`${appTheme}-${screen}`} style={{ maxWidth: 430, margin: "0 auto", position: "relative", minHeight: "100dvh" }}>
