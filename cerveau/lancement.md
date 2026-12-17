@@ -8,9 +8,6 @@
 ## Waner : fin de la mise en ligne des fonctions de rétention
 - [ ] Tester le bilan de la semaine à partir du lundi suivant une séance.
 
-## Waner : « Choisis ton geste »
-- [ ] Relire le premier vrai programme créé avec `generate-program` version 63 (durées, exercices du geste) : testé seulement avec de fausses réponses de l'IA.
-
 ## Waner : avant d'envoyer le lien d'invitation
 - [ ] Le tester avec un nouveau compte en navigation privée : jamais testé en réel, ni le passage en Pro ni la fin de l'accès.
 

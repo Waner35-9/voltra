@@ -201,7 +201,7 @@ function dureeSeance(se: any): number {
 
 // Séance trop longue : repos des derniers exercices, puis séries, puis un exercice en moins.
 // Les 3 premiers exercices (les plus importants), le dernier (gainage, prévention), les machines et l'exercice de blessure restent.
-function tenirEnDuree(se: any, cible: number, blesse: boolean, peutRetirer = true) {
+function tenirEnDuree(se: any, cible: number, blesse: boolean) {
   const exercices = (se.exercices || []).map((ex: any) => ({ ...ex, sets: Math.max(1, Number(ex.sets) || 3) }));
   const s = { ...se, exercices };
   const trop = () => dureeSeance(s) > cible + 3;
@@ -218,7 +218,7 @@ function tenirEnDuree(se: any, cible: number, blesse: boolean, peutRetirer = tru
     exercices[k].sets -= 1;
   }
   // Blessure sans exercice signalé par l'IA : on ne retire rien, on pourrait enlever celui qui protège
-  const retirable = peutRetirer && (!blesse || exercices.some((ex: any) => ex.blessure));
+  const retirable = !blesse || exercices.some((ex: any) => ex.blessure);
   while (trop() && retirable && s.exercices.length > 4) {
     const candidats = s.exercices.slice(3, -1).filter((ex: any) => !ex.blessure && detecterMateriel(ex) !== "machine");
     if (!candidats.length) break;
@@ -230,14 +230,37 @@ function tenirEnDuree(se: any, cible: number, blesse: boolean, peutRetirer = tru
 const aMal = (douleurs: unknown) => Array.isArray(douleurs) && douleurs.some((d) => d && d !== "aucune");
 // La durée affichée est la vraie, arrondie à 5 min, semaine par semaine
 const avecDuree = (prog: any) => ({ ...prog, semaines: prog.semaines.map((sem: any) => ({ ...sem, seances: sem.seances.map((se: any) => ({ ...se, dureeMin: Math.max(10, Math.round(dureeSeance(se) / 5) * 5) })) })) });
-// Semaines 2 à 4 : mêmes exercices, on limite seulement les séries ajoutées
-const ajusterDurees = (prog: any, cibles: number[], blesse: boolean) => ({ ...prog, semaines: prog.semaines.map((sem: any) => ({ ...sem, seances: sem.seances.map((se: any, i: number) => tenirEnDuree(se, (cibles[i] || 45) + (sem.numero > 1 ? 4 : 0), blesse, sem.numero === 1)) })) });
+// Semaine 1 : on coupe dans la séance. En cardio on vise 3 min de moins, pour laisser la place aux blocs ajoutés ensuite.
+const ajusterDurees = (prog: any, cibles: number[], blesse: boolean) => ({ ...prog, semaines: prog.semaines.map((sem: any) => ({ ...sem, seances: sem.seances.map((se: any, i: number) => tenirEnDuree(se, (cibles[i] || 45) - (se.type === "cardio" ? 3 : 0), blesse)) })) });
+
+// Semaines 2 à 4 : on limite seulement les séries ajoutées, jamais sous la semaine 1 (sinon la progression recule)
+function limiterProgression(prog: any, cibles: number[]) {
+  const base = prog.semaines[0].seances;
+  return {
+    ...prog,
+    semaines: prog.semaines.map((sem: any, w: number) => w === 0 ? sem : ({
+      ...sem,
+      seances: sem.seances.map((se: any, i: number) => {
+        const s = { ...se, exercices: se.exercices.map((ex: any) => ({ ...ex })) };
+        const max = (cibles[i] || 45) + (w === 1 ? 4 : 7);
+        const ajout = (ex: any, k: number) => (ex.sets - (Number(base[i].exercices[k]?.sets) || ex.sets)) * (tempsEffort(ex) + (Number(ex.reposSec) || 0));
+        while (dureeSeance(s) > max) {
+          const ajouts = s.exercices.map(ajout), plus = Math.max(...ajouts);
+          if (!(plus > 0)) break;
+          s.exercices[ajouts.indexOf(plus)].sets -= 1;
+        }
+        return s;
+      }),
+    })),
+  };
+}
 
 // Construit les semaines 2 a 4 a partir de la semaine 1 (progression deterministe)
 const FACTEURS_SEMAINE = [1, 1.05, 1.1, 0.9];
-// Cardio : fractionné +1 puis +2 blocs, décharge -1 ; endurance continue +10 %, +20 %, -20 %
-const BLOCS_CARDIO = [0, 1, 2, -1];
-const DUREE_CARDIO = [1, 1.1, 1.2, 0.8];
+// Cardio : fractionné +1 puis +2 blocs, endurance continue +10 % puis +20 %. La semaine 4 garde le niveau de la semaine 3 :
+// ce sont les charges qui baissent, pas le cardio (choix de Waner)
+const BLOCS_CARDIO = [0, 1, 2, 2];
+const DUREE_CARDIO = [1, 1.1, 1.2, 1.2];
 function expandWeeks(prog: any) {
   const w1 = prog?.semaines?.[0];
   if (!w1 || !Array.isArray(w1.seances) || w1.seances.length === 0) {
@@ -293,16 +316,20 @@ function expandWeeks(prog: any) {
 
 // Applique les garde-fous de charges à toutes les semaines (S3 peut monter de 10 %, S4 redescend)
 function securiserProgramme(prog: any, profil: Profil) {
-  return {
-    ...prog,
-    semaines: prog.semaines.map((sem: any, i: number) => ({
-      ...sem,
-      seances: sem.seances.map((se: any) => ({
-        ...se,
-        exercices: (se.exercices || []).map((ex: any) => securiserExercice(ex, profil, FACTEURS_SEMAINE[i] || 1)),
-      })),
+  const semaines = prog.semaines.map((sem: any, i: number) => ({
+    ...sem,
+    seances: sem.seances.map((se: any) => ({
+      ...se,
+      exercices: (se.exercices || []).map((ex: any) => securiserExercice(ex, profil, FACTEURS_SEMAINE[i] || 1)),
     })),
-  };
+  }));
+  // Semaine 4 : chaque charge passe sous celle de la semaine 1. Avec les arrondis, -10 % ne changeait rien sur les petits poids
+  semaines[3]?.seances.forEach((se: any, i: number) => se.exercices.forEach((ex: any, k: number) => {
+    const depart = Number(semaines[0].seances[i]?.exercices[k]?.chargeKg) || 0;
+    const mouvement = detecterMouvement(String(ex.nom || ""));
+    for (let f = 0.9; depart > 0 && ex.chargeKg >= depart && f > 0.4; f -= 0.05) ex.chargeKg = Math.min(depart, arrondirMateriel(depart * f, detecterMateriel(ex), mouvement));
+  }));
+  return { ...prog, semaines };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -396,6 +423,8 @@ function planifierSemaine(sport: string, jours: number[], rythme: any, freq: num
 
 // L'IA suit le plan : bon nombre de séances, bons types, échauffement et retour au calme présents
 const TYPES_VALIDES = ["renforcement", "cardio", "vitesse", "mobilite"];
+// L'IA classe parfois les rounds au sac ou le shadow en "poids_du_corps" : sans l'étiquette cardio, ils ne progressent pas
+const estCardio = (ex: any, type: string) => type === "cardio" && Number(ex.travailSec) >= 60 && !/gainage|planche|plank|mobilite|mobilité|etirement|étirement/i.test(String(ex.nom));
 function imposerPlan(prog: any, plan: JourPlan[]) {
   const seances = prog?.semaines?.[0]?.seances;
   if (!Array.isArray(seances) || seances.length === 0) return prog;
@@ -412,7 +441,7 @@ function imposerPlan(prog: any, plan: JourPlan[]) {
       type,
       echauffement: elements(se.echauffement),
       retourCalme: elements(se.retourCalme),
-      exercices: (Array.isArray(se.exercices) ? se.exercices : []).slice(0, 8).map((ex: any, j: number) => ({ ...ex, id: ex.id || `e${j + 1}` })),
+      exercices: (Array.isArray(se.exercices) ? se.exercices : []).slice(0, 8).map((ex: any, j: number) => ({ ...ex, id: ex.id || `e${j + 1}`, ...(estCardio(ex, type) ? { materiel: "cardio", chargeKg: 0 } : {}) })),
     };
   });
   return { ...prog, semaines: [{ ...prog.semaines[0], seances: liste }] };
@@ -980,7 +1009,7 @@ serve(async (req: Request) => {
     programme = imposerPlan(programme, plan);
     if (equipement === "salle_complete") programme = garantirMachines(programme, Array.isArray(douleurs) ? douleurs : []);
     programme = ajusterDurees(programme, plan.map((p) => p.duree), aMal(douleurs));
-    programme = ajusterDurees(expandWeeks(programme), plan.map((p) => p.duree), aMal(douleurs));
+    programme = limiterProgression(expandWeeks(programme), plan.map((p) => p.duree));
     programme = avecDuree(securiserProgramme(programme, profil));
 
     const { data: savedProg, error: saveError } = await supabase

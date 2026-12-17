@@ -418,7 +418,7 @@ Secrets lus (noms seulement) : EXERCISEDB_RESOLUTIONS, RAPIDAPI_KEY, SUPABASE_SE
 - mots : 62-64
 - score : 65-154
 
-## supabase/functions/generate-program/index.ts (1014 lignes)
+## supabase/functions/generate-program/index.ts (1043 lignes)
 
 Tables : profiles, programmes
 Secrets lus (noms seulement) : ANTHROPIC_API_KEY, SUPABASE_ANON_KEY, SUPABASE_URL
@@ -447,26 +447,28 @@ Secrets lus (noms seulement) : ANTHROPIC_API_KEY, SUPABASE_ANON_KEY, SUPABASE_UR
 - aMal : 230-231
 - avecDuree : 232-233
 - ajusterDurees : 234-236
-- FACTEURS_SEMAINE : 237-238
-- BLOCS_CARDIO : 239-239
-- DUREE_CARDIO : 240-240
-- expandWeeks : 241-294
-- securiserProgramme : 295-311
-- NOMS_JOURS : 312-312
-- LUNDI_DABORD : 313-324
-- MIX_DEFAUT : 325-327
-- mixSaison : 328-343
-- planifierSemaine : 344-397
-- TYPES_VALIDES : 398-398
-- imposerPlan : 399-523
-- REGLES_COACH : 524-557
-- MATERIEL_LOURD : 558-590
-- vocabulaire : 591-640
-- gestesValides : 641-644
-- consigneGestes : 645-655
-- buildPrompt : 656-855
-- consigneSeance : 856-868
-- demanderSeance : 869-1014
+- limiterProgression : 237-258
+- FACTEURS_SEMAINE : 259-261
+- BLOCS_CARDIO : 262-262
+- DUREE_CARDIO : 263-263
+- expandWeeks : 264-317
+- securiserProgramme : 318-338
+- NOMS_JOURS : 339-339
+- LUNDI_DABORD : 340-351
+- MIX_DEFAUT : 352-354
+- mixSaison : 355-370
+- planifierSemaine : 371-424
+- TYPES_VALIDES : 425-426
+- estCardio : 427-427
+- imposerPlan : 428-552
+- REGLES_COACH : 553-586
+- MATERIEL_LOURD : 587-619
+- vocabulaire : 620-669
+- gestesValides : 670-673
+- consigneGestes : 674-684
+- buildPrompt : 685-884
+- consigneSeance : 885-897
+- demanderSeance : 898-1043
 
 ## supabase/functions/invitation/index.ts (43 lignes)
 
