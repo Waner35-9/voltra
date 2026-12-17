@@ -3,6 +3,7 @@
 ## Nouveau visiteur
 splash → accueil (`WelcomeScreen`) → questionnaire (`OnboardingScreen`) → objectif (`ObjectifScreen`) → compte (`AuthScreen`) → génération → tableau de bord, avec la 1re séance offerte. À la fin de cette séance : page d'abonnement (`PricingScreen`) → Stripe → `payment-success`.
 Le thème suit le réglage du téléphone au premier lancement (plus d'écran de choix), modifiable dans le profil. Âge, taille et poids sont sur un seul écran « Ton profil ».
+Le questionnaire commence par « Choisis ton geste » : sport parmi 12 (`ChoixSport`, les arts martiaux donnent directement la discipline), 1 geste en priorité + 1 en bonus (`ChoixGeste`), puis 3 gains concrets (`ApercuGeste`, sans nom d'exercice : choix de Waner). Le geste s'affiche sur le tableau de bord (`GesteCard`) et se change dans le profil, ce qui recrée le programme.
 
 ## Utilisateur existant
 - Session enregistrée : tableau de bord directement.
@@ -35,6 +36,7 @@ Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStor
 
 ## À savoir
 - La session est liée à l'adresse du site : chaque lien de déploiement Vercel a la sienne. **Tester sur `www.voltra-app.fr`.**
+- `?gestes` (12 sports) et `?gestes=tous` (36 gestes) affichent les animations, pour les filmer.
 - `?carrousel` dans l'adresse affiche le bouton du carrousel, réservé aux publicités de Waner.
 - `voltra_paused_session` (localStorage) garde une séance en pause, et `voltra_theme` le thème.
 - App installable (PWA) : logique dans `src/pwa.js`, bloc `InstallPrompt` sur l'accueil et le tableau de bord, toast `MiseAJour`. Fermer le bloc le cache 7 jours (`voltra_pwa_ferme_le`).

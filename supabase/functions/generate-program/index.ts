@@ -129,7 +129,7 @@ function securiserExercice(ex: any, p: Profil, facteurSemaine = 1) {
 }
 
 const SYSTEM_PROMPT = `Tu es un préparateur physique expert (certifié NSCA/CSCS) qui prépare des athlètes de club. Tu génères des programmes en JSON pur.
-RÈGLE ABSOLUE : JSON valide uniquement. Aucun texte. Aucun markdown. Maximum 8 exercices dans le corps de chaque séance. Chaque séance dure environ 45 min, échauffement et retour au calme compris.
+RÈGLE ABSOLUE : JSON valide uniquement. Aucun texte. Aucun markdown. Maximum 7 exercices dans le corps de chaque séance. Chaque séance tient en 45 min, échauffement et retour au calme compris : une séance trop longue est un échec.
 Tu raisonnes comme un vrai coach de club, pas comme un coach de musculation : la semaine mélange renforcement, cardio, vitesse et mobilité selon le sport, s'organise autour des entraînements du club et du match, et chaque séance a un échauffement et un retour au calme. Charges réalistes pour CE corps et CE niveau, technique avant la charge, progression sûre.`;
 
 // Noms des machines que l'IA peut proposer : mêmes noms que src/catalogueEquipements.js
@@ -172,6 +172,66 @@ function garantirMachines(prog: any, douleurs: string[] = []) {
   });
   return prog;
 }
+
+// ─────────────────────────────────────────────────────────────
+// Durée : l'appli fait le calcul, l'IA se trompe souvent (séances dites de 45 min qui en duraient 75)
+// ─────────────────────────────────────────────────────────────
+const CHANGER_EXO_SEC = 45; // ranger, s'installer, régler la charge
+const EXPLOSIF = /jump|bound|hop|throw|slam|toss|swing|chest pass|clap|explos|plyo|saut|lancer/i;
+function tempsEffort(ex: any): number {
+  const reps = String(ex.reps ?? "");
+  const cotes = /par (c[oô]t|jambe|bras|main)|each|per (side|leg|arm)/i.test(reps) ? 2 : 1;
+  const travail = Number(ex.travailSec) || 0;
+  if (travail > 0) return travail * cotes;
+  const nombres = (reps.match(/\d+([.,]\d+)?/g) || ["8"]).map((x) => Number(x.replace(",", ".")));
+  const n = Math.max(...nombres.slice(0, 2));
+  if (/\d\s*min/i.test(reps)) return n * 60 * cotes;
+  if (/\d\s*(s|sec)\b/i.test(reps)) return n * cotes;
+  if (/\d\s*m\b/i.test(reps)) return Math.max(5, n * (/sprint|accel|depart|navette/i.test(String(ex.nom)) ? 0.25 : 1)) * cotes;
+  return n * (EXPLOSIF.test(String(ex.nom)) ? 2 : 3.5) * cotes;
+}
+function tempsExercice(ex: any): number {
+  const sets = Math.max(1, Number(ex.sets) || 3);
+  return sets * tempsEffort(ex) + (sets - 1) * (Number(ex.reposSec) || 0) + CHANGER_EXO_SEC;
+}
+function dureeSeance(se: any): number {
+  const petits = [...(se.echauffement || []), ...(se.retourCalme || [])].reduce((t: number, e: any) => t + (Number(e.travailSec) || 40) + 10, 0);
+  return (petits + (se.exercices || []).reduce((t: number, ex: any) => t + tempsExercice(ex), 0)) / 60;
+}
+
+// Séance trop longue : repos des derniers exercices, puis séries, puis un exercice en moins.
+// Les 3 premiers exercices (les plus importants), le dernier (gainage, prévention), les machines et l'exercice de blessure restent.
+function tenirEnDuree(se: any, cible: number, blesse: boolean, peutRetirer = true) {
+  const exercices = (se.exercices || []).map((ex: any) => ({ ...ex, sets: Math.max(1, Number(ex.sets) || 3) }));
+  const s = { ...se, exercices };
+  const trop = () => dureeSeance(s) > cible + 3;
+  for (let i = 3; i < exercices.length && trop(); i++) {
+    const ex = exercices[i];
+    if (!(Number(ex.travailSec) > 0) && !EXPLOSIF.test(String(ex.nom)) && !/sprint/i.test(String(ex.nom))) ex.reposSec = Math.min(Number(ex.reposSec) || 60, 60);
+  }
+  // Une série de moins à la fois, d'abord là où il y en a le plus, en partant de la fin
+  const minimum = exercices.map((ex: any, i: number) => ex.sets <= 2 ? ex.sets : ex.sets >= 6 ? Math.ceil(ex.sets * 0.6) : i < 3 ? 3 : 2);
+  while (trop()) {
+    let k = -1;
+    exercices.forEach((ex: any, i: number) => { if (ex.sets > minimum[i] && (k < 0 || ex.sets >= exercices[k].sets)) k = i; });
+    if (k < 0) break;
+    exercices[k].sets -= 1;
+  }
+  // Blessure sans exercice signalé par l'IA : on ne retire rien, on pourrait enlever celui qui protège
+  const retirable = peutRetirer && (!blesse || exercices.some((ex: any) => ex.blessure));
+  while (trop() && retirable && s.exercices.length > 4) {
+    const candidats = s.exercices.slice(3, -1).filter((ex: any) => !ex.blessure && detecterMateriel(ex) !== "machine");
+    if (!candidats.length) break;
+    const long = candidats.reduce((a: any, b: any) => tempsExercice(b) > tempsExercice(a) ? b : a);
+    s.exercices = s.exercices.filter((ex: any) => ex !== long);
+  }
+  return s;
+}
+const aMal = (douleurs: unknown) => Array.isArray(douleurs) && douleurs.some((d) => d && d !== "aucune");
+// La durée affichée est la vraie, arrondie à 5 min, semaine par semaine
+const avecDuree = (prog: any) => ({ ...prog, semaines: prog.semaines.map((sem: any) => ({ ...sem, seances: sem.seances.map((se: any) => ({ ...se, dureeMin: Math.max(10, Math.round(dureeSeance(se) / 5) * 5) })) })) });
+// Semaines 2 à 4 : mêmes exercices, on limite seulement les séries ajoutées
+const ajusterDurees = (prog: any, cibles: number[], blesse: boolean) => ({ ...prog, semaines: prog.semaines.map((sem: any) => ({ ...sem, seances: sem.seances.map((se: any, i: number) => tenirEnDuree(se, (cibles[i] || 45) + (sem.numero > 1 ? 4 : 0), blesse, sem.numero === 1)) })) });
 
 // Construit les semaines 2 a 4 a partir de la semaine 1 (progression deterministe)
 const FACTEURS_SEMAINE = [1, 1.05, 1.1, 0.9];
@@ -278,7 +338,8 @@ function mixSaison(sport: string, saison: string) {
   return mix;
 }
 
-type JourPlan = { jour: number; nomJour: string; type: string; contexte: string };
+// duree : minutes au plus, échauffement et retour au calme compris
+type JourPlan = { jour: number; nomJour: string; type: string; contexte: string; duree: number };
 
 function planifierSemaine(sport: string, jours: number[], rythme: any, freq: number): JourPlan[] {
   const club: number[] = Array.isArray(rythme?.club) ? rythme.club.filter((d: any) => Number.isInteger(d) && d >= 0 && d <= 6) : [];
@@ -301,7 +362,8 @@ function planifierSemaine(sport: string, jours: number[], rythme: any, freq: num
     if (memeJourClub) notes.push("ENTRAINEMENT CLUB LE MEME JOUR : seance de 40 min maximum, pas de fractionne dur (le club fait deja du cardio)");
     else if (club.includes((d + 1) % 7)) notes.push("entrainement club le lendemain : pas d'epuisement des jambes");
     if (!notes.length) notes.push("jour libre, loin du match : c'est ici que vont les seances les plus exigeantes");
-    return { jour: d, nomJour: NOMS_JOURS[d], type, contexte: notes.join(". ") };
+    const duree = avant === 0 ? 20 : avant === 1 ? 35 : memeJourClub ? 40 : 45;
+    return { jour: d, nomJour: NOMS_JOURS[d], type, contexte: notes.join(". "), duree };
   });
 
   // Les autres jours suivent le mélange du sport, les plus durs loin du match
@@ -475,9 +537,9 @@ const SAISONS: Record<string, string> = {
 };
 
 const TYPES_SEANCE: Record<string, string> = {
-  renforcement: "RENFORCEMENT (6 a 8 exercices): 1-2 explosifs (sauts, lancers), 2-3 gros mouvements de force, 2-3 accessoires/unilateral propres au sport, 1-2 prevention ou gainage. Environ 45 min avec l'echauffement.",
-  cardio: "CARDIO (5 a 7 exercices): 2 blocs de fractionne DIFFERENTS et propres au sport (voir la fiche du sport), puis un circuit de 3-4 exercices au poids du corps et gainage. Environ 45 min avec l'echauffement.",
-  vitesse: "VITESSE & EXPLOSIVITE (6 a 8 exercices): gammes, departs varies, sprints courts, changements de direction ou agilite, 2-3 exercices de pliometrie, 1-2 lancers de medball, 1 gainage. Recuperation complete. Environ 45 min avec l'echauffement.",
+  renforcement: "RENFORCEMENT (5 a 6 exercices): 1 explosif (saut ou lancer), 2 gros mouvements de force, 1-2 accessoires/unilateral propres au sport, 1 prevention ou gainage. 45 min au plus avec l'echauffement.",
+  cardio: "CARDIO (4 a 6 exercices): 2 blocs de fractionne DIFFERENTS et propres au sport (voir la fiche du sport), puis un circuit de 2-4 exercices au poids du corps et gainage. 45 min au plus avec l'echauffement.",
+  vitesse: "VITESSE & EXPLOSIVITE (5 a 6 exercices): sprints courts avec departs varies ou changements de direction, 1-2 exercices de pliometrie, 1 lancer de medball, 1 gainage (les gammes vont dans l'echauffement). Peu de series, recuperation complete. 45 min au plus avec l'echauffement.",
   mobilite: "MOBILITE & RECUPERATION (6 a 8 exercices): cardio tres leger 5-8 min, mobilite des hanches, chevilles, epaules et colonne, etirements actifs des muscles du sport, prevention legere, gainage doux, respiration. Aucun effort intense. 35 a 40 min.",
 };
 
@@ -534,15 +596,72 @@ function vocabulaire(texte: string, sport: string): string {
     + `\nVOCABULAIRE: pour ce sport on dit "${c.nom}" (pluriel "${c.pl}"), JAMAIS "match", dans les titres, objectifs, conseils et intensites.`;
 }
 
-function buildPrompt({ sport, objectif, niveau, frequence, cycle, equipement, douleurs, poste, poids, age, taille, plan, rythme, materiel, chargeMaison }: any) {
+// Le geste que l'athlète a choisi dans l'appli (« sport.geste », mêmes clés que SPORTS_GESTES dans src/App.jsx).
+// Les 3 premiers exercices de "salle" sont ceux montrés à l'athlète pendant l'inscription : ne pas changer l'un sans l'autre.
+const GESTES: Record<string, { sport: string; nom: string; qualites: string; salle: string; sans: string }> = {
+  "boxe.coup": { sport: "combat", nom: "Frapper plus fort", qualites: "puissance transmise du sol a la main: jambes, hanches, rotation du tronc, puis bras", salle: "hip thrust, medicine ball slam, pompes explosives, medicine ball rotational throw", sans: "pont fessier unilateral explosif, pompes explosives, sauts verticaux, shadow lourd en series courtes" },
+  "boxe.vite": { sport: "combat", nom: "Enchaîner plus vite", qualites: "vitesse des bras, retour du poing, epaules endurantes", salle: "dumbbell row, overhead press, medicine ball slam, vitesse de poings avec elastique", sans: "pompes explosives, shadow rapide 10 s, tirage elastique, gainage epaules" },
+  "boxe.rounds": { sport: "combat", nom: "Tenir tous les rounds", qualites: "cardio de round, recuperation entre les rounds, garde haute dans la fatigue", salle: "sprints fractionnes, burpees, gainage planche, corde a sauter en rounds", sans: "corde a sauter, burpees, shadow en rounds, gainage planche" },
+  "basket.dunk": { sport: "basketball", nom: "Dunker", qualites: "detente verticale et atterrissage solide", salle: "barbell squat, box jump, romanian deadlift, depth jump bas si niveau avance", sans: "squat jump, fentes sautees, mollets unilateraux, pogo jumps" },
+  "basket.drive": { sport: "basketball", nom: "Démarrer plus vite", qualites: "premier pas, acceleration sur 5 a 15 m", salle: "sprint 15 m, dumbbell lunge, hip thrust, departs varies", sans: "sprints 10-15 m, fentes, pont fessier unilateral, bonds horizontaux" },
+  "basket.contre": { sport: "basketball", nom: "Contrer les tirs", qualites: "detente reactive, timing, corps gaine en l'air", salle: "box jump, barbell squat, gainage planche, sauts repetes", sans: "pogo jumps, squat jump, gainage planche, sauts a un pied" },
+  "foot.tir": { sport: "football", nom: "Tirer plus fort", qualites: "jambe d'appui stable, hanche rapide, tronc qui transmet", salle: "dumbbell lunge, kettlebell swing, gainage planche, copenhagen plank", sans: "fentes, pont fessier explosif, gainage planche, copenhagen plank" },
+  "foot.course": { sport: "football", nom: "Sprinter plus vite", qualites: "acceleration, vitesse maximale, ischios solides", salle: "sprint 15 m, romanian deadlift, hip thrust, nordic hamstring", sans: "sprints 20-30 m, nordic hamstring, pont fessier unilateral, montees de genoux" },
+  "foot.tete": { sport: "football", nom: "Gagner tes têtes", qualites: "detente verticale, gainage au contact, cou", salle: "box jump, barbell squat, gainage planche, sauts avec elan", sans: "squat jump, sauts avec elan, gainage planche, mollets" },
+  "jjb.grip": { sport: "combat", nom: "Tenir tes grips", qualites: "force de prehension et de tirage qui dure, gainage", salle: "tractions, barbell row, gainage planche, dead hang", sans: "tractions serviette si barre, tirage elastique, suspension, gainage planche" },
+  "jjb.amenee": { sport: "combat", nom: "Amener au sol", qualites: "changement de niveau, poussee des jambes, hanches explosives", salle: "barbell squat, dumbbell lunge, kettlebell swing, sprawls", sans: "fentes profondes, squat jump, sprawls, pont fessier explosif" },
+  "jjb.cardio": { sport: "combat", nom: "Ne jamais caler", qualites: "repeter des efforts intenses au sol, recuperer vite", salle: "burpees, sprints fractionnes, barbell row, sprawls en rounds", sans: "burpees, sprawls, bear crawl, fractionne court" },
+  "tennis.service": { sport: "tennis", nom: "Servir plus fort", qualites: "poussee des jambes, rotation du tronc, epaule forte et protegee", salle: "barbell squat, overhead press, medicine ball slam, external rotation", sans: "squat jump, pompes pike, rotation externe a l'elastique, gainage rotation" },
+  "tennis.coupdroit": { sport: "tennis", nom: "Un coup droit plus lourd", qualites: "rotation hanche-tronc, appuis solides, epaule qui freine", salle: "kettlebell swing, dumbbell lunge, dumbbell row, medicine ball rotational throw", sans: "fentes avec rotation, gainage rotation, tirage elastique, bonds lateraux" },
+  "tennis.defense": { sport: "tennis", nom: "Aller chercher toutes les balles", qualites: "premier pas, freinage, deplacement lateral, efforts repetes", salle: "sprint 10-15 m, dumbbell lunge, sprints fractionnes, skater jumps", sans: "sprints courts, fentes laterales, skater jumps, fractionne court" },
+  "rugby.plaquage": { sport: "rugby", nom: "Plaquer plus fort", qualites: "poussee des jambes a l'impact, haut du corps solide, serrage", salle: "barbell squat, barbell bench press, barbell row, sled push", sans: "squat tempo, pompes lourdes, tirage elastique, sprawls" },
+  "rugby.percee": { sport: "rugby", nom: "Percer la défense", qualites: "acceleration ballon en main, puissance au contact, raffut", salle: "sprint 15 m, hip thrust, barbell bench press, sled push", sans: "sprints 10-20 m, pont fessier unilateral, pompes explosives, crochets" },
+  "rugby.melee": { sport: "rugby", nom: "Dominer en mêlée", qualites: "poussee isometrique, dos plat, cou et tronc solides", salle: "barbell squat, romanian deadlift, gainage planche, sled push", sans: "squat isometrique, bear crawl, gainage planche, renforcement du cou progressif" },
+  "natation.crawl": { sport: "natation", nom: "Nager plus vite", qualites: "tirage puissant et endurant, corps gaine, epaules protegees", salle: "tractions, gainage planche, dumbbell row, straight arm pulldown", sans: "tirage elastique, hollow hold, gainage planche, rotation externe a l'elastique" },
+  "natation.plongeon": { sport: "natation", nom: "Plonger plus loin", qualites: "detente horizontale, poussee au plot, corps tendu", salle: "box jump, barbell squat, gainage planche, broad jump", sans: "broad jump, squat jump, hollow hold, gainage planche" },
+  "natation.virage": { sport: "natation", nom: "Exploser au virage", qualites: "poussee des jambes au mur, reprise de nage forte", salle: "hip thrust, box jump, tractions, jump squat", sans: "squat jump, pont fessier explosif, hollow hold, tirage elastique" },
+  "sprint.depart": { sport: "sprint", nom: "Exploser au départ", qualites: "force de poussee horizontale, extension de hanche, premiers appuis", salle: "hip thrust, barbell squat, sprint 10-20 m, sled push", sans: "departs 10-20 m, bonds horizontaux, pont fessier unilateral, fentes sautees" },
+  "sprint.foulee": { sport: "sprint", nom: "Courir plus vite", qualites: "vitesse maximale, rebond des appuis, ischios", salle: "romanian deadlift, box jump, hip thrust, sprints lances 20-30 m", sans: "sprints lances, nordic hamstring, pogo jumps, montees de genoux" },
+  "sprint.arrivee": { sport: "sprint", nom: "Finir plus fort", qualites: "endurance de vitesse, posture dans la fatigue", salle: "sprints fractionnes, romanian deadlift, gainage planche, 80-150 m rapides", sans: "80-150 m rapides, nordic hamstring, gainage planche, cotes" },
+  "savate.fouette": { sport: "combat", nom: "Frapper du pied plus haut", qualites: "mobilite et vitesse de hanche, equilibre sur une jambe", salle: "dumbbell lunge, kettlebell swing, gainage planche, mobilite des hanches", sans: "fentes, levers de jambe controles, equilibre unipodal, mobilite des hanches" },
+  "savate.chasse": { sport: "combat", nom: "Un chassé qui repousse", qualites: "poussee de jambe, extension de hanche, equilibre", salle: "barbell squat, hip thrust, dumbbell lunge, split squat", sans: "split squat, pont fessier unilateral, chasses lents controles, fentes" },
+  "savate.enchaine": { sport: "combat", nom: "Enchaîner pieds et poings", qualites: "coordination, vitesse, rythme, equilibre", salle: "pompes explosives, sprints fractionnes, gainage planche, shadow pieds-poings", sans: "pompes explosives, shadow pieds-poings en rounds, corde a sauter, gainage planche" },
+  "muaythai.genou": { sport: "combat", nom: "Des genoux qui font mal", qualites: "extension et montee de hanche, tirage, equilibre", salle: "hip thrust, barbell row, gainage planche, genoux repetes au sac", sans: "pont fessier explosif, montees de genoux, tirage elastique, gainage planche" },
+  "muaythai.lowkick": { sport: "combat", nom: "Des low kicks plus lourds", qualites: "rotation de hanche, jambe d'appui solide", salle: "dumbbell lunge, kettlebell swing, barbell squat, medicine ball rotational throw", sans: "fentes, squat jump, gainage rotation, shadow low kicks" },
+  "muaythai.clinch": { sport: "combat", nom: "Dominer au clinch", qualites: "tirage isometrique, posture, cou, tronc", salle: "tractions, dumbbell row, romanian deadlift, farmer walk", sans: "tirage elastique isometrique, gainage, good morning poids du corps, renforcement du cou progressif" },
+  "mma.superman": { sport: "combat", nom: "Le superman punch", qualites: "impulsion sur une jambe, extension de hanche, bras explosif", salle: "box jump, pompes explosives, hip thrust, bonds sur une jambe", sans: "bonds sur une jambe, pompes explosives, fentes sautees, pont fessier explosif" },
+  "mma.takedown": { sport: "combat", nom: "Amener au sol", qualites: "changement de niveau, poussee des jambes, hanches explosives", salle: "barbell squat, dumbbell lunge, kettlebell swing, sled push", sans: "fentes profondes, squat jump, sprawls, pont fessier explosif" },
+  "mma.sprawl": { sport: "combat", nom: "Stopper ses amenées", qualites: "reaction, hanches lourdes, poussee du haut du corps, efforts repetes", salle: "burpees, gainage planche, barbell bench press, sprawls", sans: "sprawls, burpees, gainage planche, pompes" },
+  "judo.projection": { sport: "combat", nom: "Projeter ton adversaire", qualites: "force des jambes et du dos, tirage, rotation", salle: "barbell squat, romanian deadlift, tractions, uchi-komi a l'elastique", sans: "squat tempo, uchi-komi a l'elastique, good morning poids du corps, tirage elastique" },
+  "judo.fauchage": { sport: "combat", nom: "Faucher sa jambe", qualites: "equilibre sur une jambe, extension de hanche, tirage", salle: "dumbbell lunge, hip thrust, barbell row, single leg romanian deadlift", sans: "fentes, equilibre unipodal, pont fessier unilateral, tirage elastique" },
+  "judo.garde": { sport: "combat", nom: "Gagner la garde", qualites: "force de prehension, tirage des deux bras, gainage", salle: "tractions, dumbbell row, gainage planche, dead hang", sans: "tirage elastique, suspension, gainage planche, tractions serviette si barre" },
+};
+
+// Garde les gestes connus, du bon sport, deux au plus
+function gestesValides(gestes: unknown, sport: string): string[] {
+  return Array.isArray(gestes) ? [...new Set(gestes.map(String))].filter((g) => Object.hasOwn(GESTES, g) && GESTES[g].sport === sport).slice(0, 2) : [];
+}
+
+function consigneGestes(cles: string[], enSalle: boolean): string {
+  if (!cles.length) return "";
+  const decrire = (c: string) => `"${GESTES[c].nom}". Qualites a construire: ${GESTES[c].qualites}. Exercices cles: ${enSalle ? GESTES[c].salle : GESTES[c].sans}`;
+  return `GESTE A CONSTRUIRE (FIL ROUGE DU PROGRAMME, choisi par l'athlete):
+- PRIORITE${cles[1] ? " (environ 70 % du travail specifique)" : ""}: ${decrire(cles[0])}.${cles[1] ? `\n- BONUS (environ 30 %): ${decrire(cles[1])}.` : ""}
+- Chaque seance de renforcement ou de vitesse contient 2 a 3 exercices qui servent la priorite${cles[1] ? " et 1 qui sert le bonus" : ""}, places tot dans la seance. Sur la semaine, les 3 premiers exercices cles de la priorite apparaissent tous, si le type de seance, le materiel, l'age et les blessures le permettent; sinon prends l'equivalent le plus proche.
+- Seances de cardio et de mobilite: choisis le format et les zones qui servent ce geste.
+- Garde une preparation equilibree: prevention, haut et bas du corps. Les contraintes de blessures, d'age, de materiel, de charges et le type de seance impose passent TOUJOURS avant le geste.
+- "objectif" de chaque seance: une phrase simple qui dit en quoi la seance aide a "${GESTES[cles[0]].nom.toLowerCase()}". Pour les exercices cles, "conseil" relie la technique au geste en quelques mots.`;
+}
+
+function buildPrompt({ sport, objectif, niveau, frequence, cycle, equipement, douleurs, poste, poids, age, taille, plan, rythme, materiel, chargeMaison, gestes }: any) {
   const startCycle = cycle || 1;
   const freq = plan.length;
 
   const equipementConfig: Record<string, { desc: string; nb: string; sets: string }> = {
-    salle_complete: { desc: "salle complete (barres, halteres, kettlebells, machines, poulies)", nb: "6-7 exos", sets: "3-4 series" },
-    salle_basique: { desc: "salle basique : barres, halteres, kettlebells, banc. PAS de machines ni poulies", nb: "6-7 exos", sets: "3-4 series" },
-    maison: { desc: "MAISON poids du corps SEUL, INTERDIT halteres/barres/machines", nb: "6-7 exos", sets: "2-3 series" },
-    terrain: { desc: "EXTERIEUR poids du corps SEUL, INTERDIT halteres/barres/machines", nb: "6-7 exos", sets: "2-3 series" },
+    salle_complete: { desc: "salle complete (barres, halteres, kettlebells, machines, poulies)", nb: "5-6 exos", sets: "3-4 series" },
+    salle_basique: { desc: "salle basique : barres, halteres, kettlebells, banc. PAS de machines ni poulies", nb: "5-6 exos", sets: "3-4 series" },
+    maison: { desc: "MAISON poids du corps SEUL, INTERDIT halteres/barres/machines", nb: "5-6 exos", sets: "2-3 series" },
+    terrain: { desc: "EXTERIEUR poids du corps SEUL, INTERDIT halteres/barres/machines", nb: "5-6 exos", sets: "2-3 series" },
   };
   const c = { ...(equipementConfig[equipement] || equipementConfig.salle_complete) };
   // Maison ou dehors : l'athlète a dit ce qu'il a, l'IA n'utilise que ça
@@ -700,6 +819,8 @@ ${rythmeTexte}
 
 ${ficheTexte}
 
+${consigneGestes(gestesValides(gestes, sport), !horsSalle)}
+
 SEMAINE (types imposes):
 ${planTexte}
 
@@ -708,7 +829,7 @@ ${cardioTexte}
 
 ${REGLES_COACH}
 
-SEANCES LONGUES ET BIEN REMPLIES: respecte le nombre d'exercices et la duree de chaque type. Une seance legere avec peu d'exercices est un echec.
+BUDGET TEMPS, A CALCULER AVANT DE REPONDRE: 45 min au total, donc 30 min pour le corps de la seance. Pour chaque exercice: series x effort + (series - 1) x repos + 45 s de changement (une rep = 3-4 s, "par cote" compte double). Ex: 4 x 5 avec 120 s de repos = 8 min; 3 x 10 avec 60 s = 4 min 30. Additionne tout: si tu depasses 30 min, enleve une serie ou un exercice, pas la recuperation des exercices explosifs et lourds. Remplis bien ce temps, sans le depasser. Les 3 premiers exercices sont les plus importants.
 CHAQUE SEANCE = "echauffement" (8-10 min, 5-6 elements, facon RAMP, avec la prevention du sport) + "exercices" (le corps de la seance) + "retourCalme" (5 min, 4-5 elements: retour au calme cardio, etirements des muscles travailles, respiration).
 
 CYCLE ${startCycle}: ${cycleProfile}
@@ -727,7 +848,8 @@ CARDIO et MOBILITE: nom FRANCAIS clair, materiel "cardio" ou "mobilite", chargeK
 ECHAUFFEMENT / RETOURCALME: noms FRANCAIS, chaque element a soit "travailSec" (duree) soit "reps" (texte), et un "conseil" court. Pas de charge.
 materiel = un de: "barre", "halteres", "kettlebell", "machine", "poulie", "medball", "elastique", "poids_du_corps", "cardio", "mobilite".
 titre/muscles/conseil francais courts. "objectif" = une phrase qui dit a quoi sert la seance pour le sport. Le conseil donne LE point technique cle. Pour l'exercice de renforcement blessure, precise dans "conseil" pourquoi.
-dureeMin = duree totale realiste, echauffement et retour au calme compris.`;
+dureeMin = duree totale realiste, echauffement et retour au calme compris.
+EXERCICE PROPRE A UNE BLESSURE DECLAREE: ajoute "blessure":true a cet exercice (2 au plus dans la seance), et a aucun autre.`;
 }
 
 // Consigne pour UNE séance : chaque séance est demandée séparément (en parallèle) pour qu'elle soit complète
@@ -737,9 +859,10 @@ function consigneSeance(plan: JourPlan[], i: number) {
   return `
 
 GENERE UNIQUEMENT LA SEANCE ${i + 1} : ${p.nomJour}, type "${p.type}". ${p.contexte}.
+DUREE MAXIMUM: ${p.duree} min tout compris.
 Les autres seances Voltra de la semaine (deja prevues, ne les repete pas, sois complementaire): ${autres}.
 JSON strict, un seul objet, compact, sans texte autour:
-{"type":"${p.type}","titre":"court","objectif":"une phrase","dureeMin":45,"echauffement":[{"nom":"Footing leger","travailSec":240,"conseil":"court"},{"nom":"Fentes marchees","reps":"8 par jambe","conseil":"court"}],"exercices":[{"id":"e1","nom":"box jump","materiel":"poids_du_corps","muscles":"Quadriceps Fessiers","sets":3,"reps":"5","chargeKg":0,"reposSec":120,"ordre":1,"conseil":"court"},{"id":"e2","nom":"Fractionne 15/15","materiel":"cardio","muscles":"Cardio","sets":16,"travailSec":15,"reposSec":15,"reps":"15 s","intensite":"Vite, 100 % de ta VMA","ordre":2,"conseil":"court"}],"retourCalme":[{"nom":"Etirement des ischios","travailSec":40,"conseil":"court"}]}`;
+{"type":"${p.type}","titre":"court","objectif":"une phrase","dureeMin":${p.duree},"echauffement":[{"nom":"Footing leger","travailSec":240,"conseil":"court"},{"nom":"Fentes marchees","reps":"8 par jambe","conseil":"court"}],"exercices":[{"id":"e1","nom":"box jump","materiel":"poids_du_corps","muscles":"Quadriceps Fessiers","sets":3,"reps":"5","chargeKg":0,"reposSec":120,"ordre":1,"conseil":"court"},{"id":"e2","nom":"Fractionne 15/15","materiel":"cardio","muscles":"Cardio","sets":16,"travailSec":15,"reposSec":15,"reps":"15 s","intensite":"Vite, 100 % de ta VMA","ordre":2,"conseil":"court"}],"retourCalme":[{"nom":"Etirement des ischios","travailSec":40,"conseil":"court"}]}`;
 }
 
 // Demande une séance à l'IA et lit le JSON renvoyé
@@ -785,6 +908,7 @@ serve(async (req: Request) => {
 
     const body = await req.json();
     const { sport, objectif, niveau, frequence, cycle, equipement, douleurs, poste, poids, age, taille, jours, rythme } = body;
+    const gestes = gestesValides(body.gestes, sport);
     const materielLieu: string[] = Array.isArray(body.materiel) ? body.materiel.map((m: unknown) => String(m).slice(0, 40)).filter((m: string) => MATERIEL_NOMS[m]).slice(0, 20) : [];
     const chargeMaison = Number(body.chargeMaison) >= 2 && Number(body.chargeMaison) <= 60 ? Number(body.chargeMaison) : null;
     const json = (corps: unknown, status = 200) => new Response(JSON.stringify(corps), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -801,16 +925,16 @@ serve(async (req: Request) => {
       const aujourdhui = new Date().getDay();
       const volume = dureeMin <= 20 ? "3-4 exercices, echauffement 4 min, retour au calme 2 min" : dureeMin <= 30 ? "4-5 exercices, echauffement 6 min, retour au calme 3 min" : "5-7 exercices";
       const planD: JourPlan[] = [{
-        jour: aujourdhui, nomJour: NOMS_JOURS[aujourdhui], type,
+        duree: dureeMin, jour: aujourdhui, nomJour: NOMS_JOURS[aujourdhui], type,
         contexte: `SEANCE DE DEPANNAGE, prioritaire sur les durees et le materiel indiques plus haut: ${dureeMin} min TOUT COMPRIS (${volume}). Materiel disponible maintenant, et RIEN d'autre: ${materiel.length ? materiel.join(", ") : "aucun, poids du corps seul"}. Reste specifique au sport`,
       }];
       const equipD = materiel.includes("salle") ? "salle_complete" : lourds ? "salle_basique" : "maison";
-      const ctx = buildPrompt({ sport, objectif: objectif || "performance", niveau: niveau || "intermediaire", frequence: 1, cycle: 1, equipement: equipD === "salle_basique" ? "maison" : equipD, douleurs, poste, poids, age, taille, plan: planD, rythme: null, materiel: materiel.filter((m) => MATERIEL_NOMS[m]), chargeMaison });
+      const ctx = buildPrompt({ sport, objectif: objectif || "performance", niveau: niveau || "intermediaire", frequence: 1, cycle: 1, equipement: equipD === "salle_basique" ? "maison" : equipD, douleurs, poste, poids, age, taille, plan: planD, rythme: null, materiel: materiel.filter((m) => MATERIEL_NOMS[m]), chargeMaison, gestes });
       const brute = await demanderSeance(vocabulaire(ctx + consigneSeance(planD, 0), sport));
       const poidsD = Number(poids), ageD = Number(age);
       const profilD: Profil = { poids: poidsD >= 30 && poidsD <= 250 ? poidsD : null, niveau: niveau || "intermediaire", age: ageD >= 12 && ageD <= 90 ? ageD : null, cycle: Number(cycle) || 1, avecCharges: lourds, plafond: materiel.includes("salle") ? null : chargeMaison };
-      const progD = securiserProgramme(imposerPlan({ semaines: [{ numero: 1, seances: [brute] }] }, planD), profilD);
-      return json({ seance: { ...progD.semaines[0].seances[0], id: `depannage_${Date.now()}`, depannage: true, dureeMin } });
+      const progD = avecDuree(securiserProgramme(ajusterDurees(imposerPlan({ semaines: [{ numero: 1, seances: [brute] }] }, planD), [dureeMin], aMal(douleurs)), profilD));
+      return json({ seance: { ...progD.semaines[0].seances[0], id: `depannage_${Date.now()}`, depannage: true } });
     }
 
     // Chaque génération coûte un appel IA : 5 programmes maximum par compte sur 24 h
@@ -832,7 +956,7 @@ serve(async (req: Request) => {
     const plan = planifierSemaine(sport, jours, rythme, freq);
 
     // Une demande à l'IA par séance, toutes en même temps : chaque séance est longue et complète
-    const contexte = buildPrompt({ sport, objectif, niveau, frequence, cycle, equipement, douleurs, poste, poids, age, taille, plan, rythme, materiel: materielLieu, chargeMaison });
+    const contexte = buildPrompt({ sport, objectif, niveau, frequence, cycle, equipement, douleurs, poste, poids, age, taille, plan, rythme, materiel: materielLieu, chargeMaison, gestes });
     const seances = await Promise.all(plan.map(async (_p, i) => {
       try { return await demanderSeance(vocabulaire(contexte + consigneSeance(plan, i), sport)); }
       catch (e) { console.error(`Seance ${i + 1}, nouvel essai:`, (e as Error).message); return await demanderSeance(vocabulaire(contexte + consigneSeance(plan, i), sport)); }
@@ -855,7 +979,9 @@ serve(async (req: Request) => {
     };
     programme = imposerPlan(programme, plan);
     if (equipement === "salle_complete") programme = garantirMachines(programme, Array.isArray(douleurs) ? douleurs : []);
-    programme = securiserProgramme(expandWeeks(programme), profil);
+    programme = ajusterDurees(programme, plan.map((p) => p.duree), aMal(douleurs));
+    programme = ajusterDurees(expandWeeks(programme), plan.map((p) => p.duree), aMal(douleurs));
+    programme = avecDuree(securiserProgramme(programme, profil));
 
     const { data: savedProg, error: saveError } = await supabase
       .from("programmes")
@@ -866,7 +992,7 @@ serve(async (req: Request) => {
         total_semaines: 4,
         semaine_courante: 1,
         statut: "actif",
-        data_json: { ...programme, cycle: startCycle, startCycle, niveau, frequence, objectif, equipement, materiel: materielLieu, chargeMaison, douleurs, poste, jours: plan.map((p) => p.jour), rythme: rythme || null }
+        data_json: { ...programme, cycle: startCycle, startCycle, niveau, frequence, objectif, equipement, materiel: materielLieu, chargeMaison, douleurs, poste, gestes, jours: plan.map((p) => p.jour), rythme: rythme || null }
       })
       .select().single();
 

@@ -42,7 +42,7 @@ function getNiveauCycle(niveau) {
   return 1;
 }
 
-async function generateProgramIA({ sport, objectif, niveau, frequence, cycle, equipement, materiel, chargeMaison, douleurs, poste, poids, age, taille, jours, rythme }) {
+async function generateProgramIA({ sport, objectif, niveau, frequence, cycle, equipement, materiel, chargeMaison, douleurs, poste, poids, age, taille, jours, rythme, gestes }) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Pas de session");
   const startCycle = cycle || getNiveauCycle(niveau);
@@ -55,7 +55,7 @@ async function generateProgramIA({ sport, objectif, niveau, frequence, cycle, eq
         "Authorization": `Bearer ${session.access_token}`,
         "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
       },
-      body: JSON.stringify({ sport, objectif, niveau, frequence, cycle: startCycle, startCycle, equipement, materiel, chargeMaison, douleurs, poste, poids, age, taille, jours, rythme }),
+      body: JSON.stringify({ sport, objectif, niveau, frequence, cycle: startCycle, startCycle, equipement, materiel, chargeMaison, douleurs, poste, poids, age, taille, jours, rythme, gestes }),
     }
   );
   const data = await res.json();
@@ -674,15 +674,6 @@ const MOCK_PROGRAM = {
   derniereSeance: { titre: "Haut du Corps", joursPasses: 2, dureeMin: 42, nbExercices: 5, gainKg: 2.5 },
 };
 
-const SPORTS = [
-  { id: "basketball", label: "Basketball", emoji: "🏀" },
-  { id: "football", label: "Football", emoji: "⚽" },
-  { id: "tennis", label: "Tennis", emoji: "🎾" },
-  { id: "rugby", label: "Rugby", emoji: "🏉" },
-  { id: "natation", label: "Natation", emoji: "🏊" },
-  { id: "sprint", label: "Sprint", emoji: "🏃" },
-  { id: "combat", label: "Combat", emoji: "🥊" },
-];
 const SPORT_EMOJIS = {
   basketball: "🏀", football: "⚽", tennis: "🎾",
   rugby: "🏉", natation: "🏊", sprint: "🏃", combat: "🥊", default: "⚡"
@@ -992,7 +983,7 @@ function motifExercice(ex) {
   return { motif, materiel };
 }
 
-function ExerciseAnimation({ exercice, accent = "#9BE84F", couleur = "#F4F4F5" }) {
+function ExerciseAnimation({ exercice, accent = "#9BE84F", couleur = "#F4F4F5", tenue = null }) {
   const { motif, materiel } = motifExercice(exercice);
   const def = construireMotif(motif, materiel);
   const [phase, setPhase] = useState(0);
@@ -1073,15 +1064,18 @@ function ExerciseAnimation({ exercice, accent = "#9BE84F", couleur = "#F4F4F5" }
       {def.scene === "banc_thrust" && <g fill={sceneCouleur}><rect x="4" y="66" width="28" height="4.5" rx="2" /><rect x="8" y="70" width="2.5" height="22" /><rect x="26" y="70" width="2.5" height="22" /></g>}
       {def.scene === "barre_traction" && <g><line x1="22" y1="-4" x2="78" y2="-4" stroke={sceneCouleur} strokeWidth="2.4" strokeLinecap="round" /><line x1="24" y1="-4" x2="24" y2={SOL} stroke={sceneCouleur} strokeWidth="1.2" /><line x1="76" y1="-4" x2="76" y2={SOL} stroke={sceneCouleur} strokeWidth="1.2" /></g>}
       {/* Membres du côté éloigné (en retrait) */}
-      {membre(p.jambes[1], 6.4, 0.32)}
-      {membre(p.bras[1], 5, 0.32)}
-      {def.equipDos && equip}
+      {!tenue && membre(p.jambes[1], 6.4, 0.32)}
+      {!tenue && membre(p.bras[1], 5, 0.32)}
+      {def.equipDos && !tenue && equip}
+      {tenue && <CorpsGeste p={p} tenue={tenue} gid={`ex-${motif}-${tenue}`} />}
       {/* Corps */}
-      <line x1={p.bassin[0]} y1={p.bassin[1]} x2={p.epaule[0]} y2={p.epaule[1]} stroke={couleur} strokeWidth="9" strokeLinecap="round" />
-      <circle cx={p.tete[0]} cy={p.tete[1]} r={SEG.tete} fill={couleur} />
-      {membre(p.jambes[0], 7, 1)}
-      {membre(p.bras[0], 5.4, 1)}
-      {!def.equipDos && equip}
+      {!tenue && <>
+        <line x1={p.bassin[0]} y1={p.bassin[1]} x2={p.epaule[0]} y2={p.epaule[1]} stroke={couleur} strokeWidth="9" strokeLinecap="round" />
+        <circle cx={p.tete[0]} cy={p.tete[1]} r={SEG.tete} fill={couleur} />
+        {membre(p.jambes[0], 7, 1)}
+        {membre(p.bras[0], 5.4, 1)}
+      </>}
+      {(!def.equipDos || tenue) && equip}
     </svg>
   );
 }
@@ -1798,7 +1792,7 @@ function ProgrammeGeneratingScreen({ sport, onDone, programmeActif, programmeLoa
   const equipLabels = { salle_complete: "salle complète", salle_basique: "salle basique", maison: "entraînement maison", terrain: "extérieur" };
   const niveauLabels = { debutant: "débutant", intermediaire: "intermédiaire", avance: "avancé" };
   const checklist = [
-    `Exercices sélectionnés pour ton poste`,
+    trouverGeste(onboardingData?.gestes?.[0]) ? `Exercices choisis pour « ${trouverGeste(onboardingData.gestes[0]).g.titre} »` : `Exercices sélectionnés pour ton poste`,
     `Charges calibrées sur ton niveau ${niveauLabels[onboardingData?.niveau] || ""}`,
     `Programme adapté pour "${equipLabels[onboardingData?.equipement] || "ton équipement"}"`,
     ...(onboardingData?.douleurs?.length > 0 && !onboardingData.douleurs.includes("aucune")
@@ -2640,12 +2634,10 @@ function MaterielLieu({ lieu, sport, materiel = [], chargeMaison, onChange, acce
   );
 }
 
-const TOTAL_STEPS = 6;
-
 function OnboardingScreen({ onComplete, onLogin }) {
   const [step, setStep] = useState(0);
   const [data, setData] = useState({
-    sport: null, objectif: null, poste: null,
+    sport: null, objectif: null, poste: null, gestes: [],
     douleurs: [], equipement: null, materiel: [], chargeMaison: null,
     niveau: null, frequence: 3, jours: [1, 3, 5], rythme: RYTHME_DEFAUT,
     poids: null, age: null, taille: null,
@@ -2658,13 +2650,15 @@ function OnboardingScreen({ onComplete, onLogin }) {
   const [reaction, setReaction] = useState(null);
   const [showCoachDemo, setShowCoachDemo] = useState(false);
 
-  const hasPoste = data.sport && data.sport !== "natation";
-  const stepLabels = ["Sport", "Objectif", ...(hasPoste ? ["Poste"] : []), "Douleurs", "Equipement", "Club", "Niveau", "Profil"];
+  // En combat, la tuile choisie donne déjà la discipline
+  const hasPoste = data.sport && data.sport !== "natation" && data.sport !== "combat";
+  const tuile = tuileSport(data.sport, data.poste);
+  const stepLabels = ["Sport", "Geste", "Ton plan", ...(hasPoste ? ["Poste"] : []), "Douleurs", "Equipement", "Club", "Niveau", "Profil"];
   const totalSteps = stepLabels.length;
 
   // Step mapping selon si poste existe
   const getStepContent = () => {
-    const steps = [0, 1]; // sport, objectif
+    const steps = [0, 1, 8]; // sport, geste, ce que le programme construit
     if (hasPoste) steps.push(2); // poste
     steps.push(3, 4, 7, 5, 6); // douleurs, equipement, club, niveau, profil (âge, taille, poids)
     return steps[step];
@@ -2698,29 +2692,6 @@ function OnboardingScreen({ onComplete, onLogin }) {
   };
 
   const getReactionMessage = () => {
-    const sportLabel = SPORTS.find(s => s.id === data.sport)?.label || data.sport;
-    if (contentStep === 0) {
-      const reactions = {
-        basketball: "On va cibler ta détente verticale 🚀",
-        football: "Programme calibré pour la vitesse et l'endurance ⚡",
-        tennis: "On travaille explosivité et réactivité 🎾",
-        rugby: "Préparation physique impact et puissance 🏉",
-        natation: "Endurance et puissance de nage en approche 🏊",
-        sprint: "On va chercher chaque dixième de seconde ⏱️",
-        combat: "Puissance et cardio de combattant en approche 🥊",
-      };
-      return reactions[data.sport] || `Programme ${sportLabel} en préparation 🎯`;
-    }
-    if (contentStep === 1) {
-      const reactions = {
-        explosivite: "Objectif explosivité noté — on va bosser le fast-twitch 💥",
-        force: "Objectif force noté — charges progressives à venir 🏋️",
-        endurance: "Objectif endurance noté — cardio et volume adaptés 🔥",
-        masse: "Objectif prise de masse noté — volume et surcharge calibrés 📈",
-        detente: "Objectif détente noté — pliométrie au programme 🚀",
-      };
-      return reactions[data.objectif] || "Objectif noté, programme ajusté 🎯";
-    }
     if (contentStep === 2) {
       return `Parfait, on cible les qualités clés de ton poste 🎯`;
     }
@@ -2779,7 +2750,7 @@ function OnboardingScreen({ onComplete, onLogin }) {
 
   const canNext = (() => {
     if (contentStep === 0) return data.sport !== null;
-    if (contentStep === 1) return data.objectif !== null;
+    if (contentStep === 1) return data.gestes.length > 0;
     if (contentStep === 2) return data.poste !== null;
     if (contentStep === 3) return data.douleurs.length > 0;
     if (contentStep === 4) return data.equipement !== null;
@@ -3031,41 +3002,35 @@ function OnboardingScreen({ onComplete, onLogin }) {
         {/* ETAPE 1 - Sport */}
         {contentStep === 0 && (
           <div>
-            <StepTitle title={data.sport === "combat" ? "Choisis ta discipline" : "Quel est ton sport ?"} sub="Ton programme sera entièrement adapté." />
-            <div className="v-stagger" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
-              {SPORTS.map(sport => (
-                <div key={sport.id} onClick={() => setData(d => ({ ...d, sport: sport.id, poste: null }))} style={{ background: data.sport === sport.id ? DS.colors.primary : DS.colors.surface, borderRadius: DS.radius.full, padding: "16px 8px", textAlign: "center", cursor: "pointer", transition: "var(--t-choix), transform 160ms var(--ease-out)", transform: data.sport === sport.id ? "scale(1.05)" : "scale(1)", boxShadow: data.sport === sport.id ? DS.shadow.primary : DS.colors.isDark ? "0 2px 12px rgba(0,0,0,0.3)" : "0 2px 12px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8)" }}>
-                  <div style={{ fontSize: 28, marginBottom: 8 }}>{sport.emoji}</div>
-                  <div style={{ color: data.sport === sport.id ? "#16181A" : DS.colors.textPrimary, fontSize: 12, fontFamily: "'Inter',sans-serif", fontWeight: 600 }}>{sport.label}</div>
-                </div>
-              ))}
-            </div>
+            <StepTitle title="Choisis ton sport" sub="Ensuite, dis-nous ce que tu veux réussir." />
+            <ChoixSport choisi={tuile?.id} onChoisir={(x) => {
+              const [sport, poste = null] = SPORT_DU_GESTE[x.id];
+              if (x.id !== tuile?.id) setData(d => ({ ...d, sport, poste, gestes: [], objectif: null }));
+              setAnimIn(false);
+              setTimeout(() => { setStep(1); setAnimIn(true); window.scrollTo(0, 0); }, 200);
+            }} />
           </div>
         )}
 
-        {/* ETAPE 2 - Objectif */}
-        {contentStep === 1 && (
+        {/* ETAPE 2 - Geste */}
+        {contentStep === 1 && tuile && (
           <div>
-            <StepTitle title={data.sport === "combat" ? "Ton objectif de combat ?" : "Quel est ton objectif ?"} sub="Les exercices et les charges s'adapteront." />
-            <div className="v-stagger" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {(OBJECTIFS_PAR_SPORT[data.sport] || []).map(obj => (
-                <div key={obj.id} onClick={() => setData(d => ({ ...d, objectif: obj.id }))} style={{ background: data.objectif === obj.id ? DS.colors.primarySoft : DS.colors.surface, border: `1px solid ${data.objectif === obj.id ? DS.colors.primary : DS.colors.border}`, borderRadius: DS.radius.lg, padding: "16px 20px", display: "flex", alignItems: "center", gap: 16, cursor: "pointer", transition: "var(--t-choix), transform 160ms var(--ease-out)", boxShadow: DS.colors.isDark ? "none" : DS.shadow.card }}>
-                  <span style={{ fontSize: 26 }}>{obj.emoji}</span>
-                  <div>
-                    <div style={{ color: data.objectif === obj.id ? DS.colors.primary : DS.colors.textPrimary, fontSize: 16, ...s.heading, marginBottom: 2 }}>{obj.label}</div>
-                    <div style={{ color: DS.colors.textSec, fontSize: 13, ...s.body }}>{obj.desc}</div>
-                  </div>
-                  {data.objectif === obj.id && <div style={{ marginLeft: "auto", width: 20, height: 20, background: DS.colors.primary, borderRadius: DS.radius.full, display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="white" strokeWidth="3" strokeLinecap="round" /></svg></div>}
-                </div>
-              ))}
-            </div>
+            <StepTitle title="Choisis ton geste" sub="Ton programme sera construit pour lui." />
+            <ChoixGeste sp={tuile} choix={data.gestes} onToucher={(cle) => setData(d => basculerGeste(d, cle))} />
+          </div>
+        )}
+
+        {/* Ce que le programme construit pour ce geste */}
+        {contentStep === 8 && data.gestes.length > 0 && (
+          <div>
+            <ApercuGeste choix={data.gestes} />
           </div>
         )}
 
         {/* ETAPE 3 - Poste (sauf natation) */}
         {contentStep === 2 && (
           <div>
-            <StepTitle title={data.sport === "combat" ? "Ta discipline ?" : "Ton poste ?"} sub={data.sport === "combat" ? "Le programme est adapté à ta discipline de combat." : "Le programme cible les qualités de ton poste."} />
+            <StepTitle title="Ton poste ?" sub="Le programme cible les qualités de ton poste." />
             <div className="v-stagger" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {(POSTES_PAR_SPORT[data.sport] || []).map(poste => (
                 <div key={poste.id} onClick={() => setData(d => ({ ...d, poste: poste.id }))} style={{ background: data.poste === poste.id ? DS.colors.primarySoft : DS.colors.surface, border: `1px solid ${data.poste === poste.id ? DS.colors.primary : DS.colors.border}`, borderRadius: DS.radius.lg, padding: "16px 20px", display: "flex", alignItems: "center", gap: 16, cursor: "pointer", transition: "var(--t-choix), transform 160ms var(--ease-out)", boxShadow: DS.colors.isDark ? "none" : DS.shadow.card }}>
@@ -3213,13 +3178,14 @@ function OnboardingScreen({ onComplete, onLogin }) {
 
       {/* Bouton principal, toujours visible en bas */}
       <div style={{ position: "sticky", bottom: 0, paddingTop: 20, paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))", background: fonduBas() }}>
-        <PrimaryButton disabled={!canNext} onClick={() => {
+        {contentStep === 1 && <PartageGestes choix={data.gestes} />}
+        {contentStep !== 0 && <PrimaryButton disabled={!canNext} onClick={() => {
           if (etapeProfil) setData(d => ({ ...d, age: d.age ?? PROFIL_DEFAUTS.age, taille: d.taille ?? PROFIL_DEFAUTS.taille, poids: d.poids ?? PROFIL_DEFAUTS.poids }));
           isLastStep ? setShowCoachDemo(true) : goNext();
         }}>
           {isLastStep ? "Générer mon programme" : "Continuer"}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 5L16 12L9 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </PrimaryButton>
+        </PrimaryButton>}
         {etapeProfil && (
           <button onClick={() => { setData(d => ({ ...d, age: null, taille: null, poids: null })); isLastStep ? setShowCoachDemo(true) : goNext(); }} style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, cursor: "pointer", fontFamily: "'Inter',sans-serif", fontWeight: 500 }}>
             Passer cette étape
@@ -3643,6 +3609,8 @@ function DashboardScreen({ user, isPro, seancesFaites = 0, programme, programmeL
         {depannage && <DepannageSheet sport={sport} progData={progData} user={user} onClose={() => setDepannage(false)} onSeance={(se) => { setDepannage(false); onStartSession(se); }} />}
         {!pausedSession && !programmeLoading && <InstallPrompt variante="tableau" ds={DS} />}
 
+        {programme && <GesteCard gestes={progData?.gestes} />}
+
         {/* Séance du jour — card sombre */}
         {!seance ? (
           <div style={{ background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, boxShadow: DS.shadow.card, borderRadius: 26, padding: 24, marginBottom: 16, position: "relative", overflow: "hidden" }}>
@@ -3690,7 +3658,7 @@ function DashboardScreen({ user, isPro, seancesFaites = 0, programme, programmeL
                     <div style={{ width: 6, height: 6, borderRadius: "50%", background: theme.accent, opacity: 0.7 }} />
                     <span style={{ fontFamily: "'Inter',sans-serif", fontSize: 14, color: DS.colors.textPrimary, fontWeight: 500 }}>{ficheExercice(ex)?.fr || ex.nom}</span>
                   </div>
-                  <span style={{ fontFamily: "'Inter',sans-serif", fontSize: 13, color: DS.colors.textSec }}>{dosage(ex)}</span>
+                  <span style={{ fontFamily: "'Inter',sans-serif", fontSize: 13, color: DS.colors.textSec, flexShrink: 0, whiteSpace: "nowrap", marginLeft: 10 }}>{dosage(ex)}</span>
                 </div>
               ))}
               {exercices.length > 3 && (
@@ -3704,7 +3672,7 @@ function DashboardScreen({ user, isPro, seancesFaites = 0, programme, programmeL
             </div>
 
             <div style={{ padding: "0 16px 16px" }}>
-              {!isPro && seancesFaites === 0 && <p style={{ fontSize: 13, fontWeight: 700, textAlign: "center", marginBottom: 10, color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>🎁 Ta 1re séance est offerte, sans carte bancaire</p>}
+              {!isPro && seancesFaites === 0 && <p style={{ fontSize: 13, fontWeight: 700, textAlign: "center", marginBottom: 10, color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>🎁 Programme offert</p>}
               <PrimaryButton onClick={() => onStartSession(seance)} style={{ height: 54 }}>
                 {!isPro && seancesFaites > 0 ? "Débloquer la suite de mon plan" : !isPro ? "Démarrer ma séance offerte" : "Démarrer la séance"}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M7 4.5V19.5L19 12L7 4.5Z" fill="currentColor" /></svg>
@@ -5067,14 +5035,14 @@ function ProfilScreen({ isPro, user, programme, sportActif: sportActifProp, appT
   }, []);
 
   const openEdit = () => {
-    setEditData({ sport, objectif: objectif !== "Non defini" ? objectif : null, frequence, jours: progData?.jours?.length === frequence ? progData.jours : DEFAULT_JOURS[frequence], rythme: { ...RYTHME_DEFAUT, ...(progData?.rythme || user?.user_metadata?.onboarding?.rythme || {}) }, equipement: progData?.equipement || user?.user_metadata?.onboarding?.equipement || "salle_complete", materiel: progData?.materiel || [], chargeMaison: progData?.chargeMaison ?? null });
+    setEditData({ sport, poste: progData?.poste || null, gestes: progData?.gestes || [], objectif: objectif !== "Non defini" ? objectif : null, frequence, jours: progData?.jours?.length === frequence ? progData.jours : DEFAULT_JOURS[frequence], rythme: { ...RYTHME_DEFAUT, ...(progData?.rythme || user?.user_metadata?.onboarding?.rythme || {}) }, equipement: progData?.equipement || user?.user_metadata?.onboarding?.equipement || "salle_complete", materiel: progData?.materiel || [], chargeMaison: progData?.chargeMaison ?? null });
     setShowEditDrawer(true);
   };
 
   // Un nouveau programme si le sport, le club ou les jours changent : chaque séance dépend de son jour
   const memes = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   const rythmeAvant = { ...RYTHME_DEFAUT, ...(progData?.rythme || {}) };
-  const regenere = !!editData?.rythme && (editData.sport !== sport || !memes([...editData.rythme.club].sort(), [...rythmeAvant.club].sort()) || editData.rythme.match !== rythmeAvant.match || editData.rythme.saison !== rythmeAvant.saison || !memes([...editData.jours].sort(), [...(progData?.jours || [])].sort())) || (!!editData?.equipement && (editData.equipement !== (progData?.equipement || "salle_complete") || !memes([...(editData.materiel || [])].sort(), [...(progData?.materiel || [])].sort()) || (editData.chargeMaison ?? null) !== (progData?.chargeMaison ?? null)));
+  const regenere = !!editData?.rythme && (editData.sport !== sport || (editData.sport === "combat" && editData.poste !== (progData?.poste || null)) || !memes(editData.gestes, progData?.gestes || []) || !memes([...editData.rythme.club].sort(), [...rythmeAvant.club].sort()) || editData.rythme.match !== rythmeAvant.match || editData.rythme.saison !== rythmeAvant.saison || !memes([...editData.jours].sort(), [...(progData?.jours || [])].sort())) || (!!editData?.equipement && (editData.equipement !== (progData?.equipement || "salle_complete") || !memes([...(editData.materiel || [])].sort(), [...(progData?.materiel || [])].sort()) || (editData.chargeMaison ?? null) !== (progData?.chargeMaison ?? null)));
 
   const saveEdit = async () => {
     setSaving(true);
@@ -5086,7 +5054,7 @@ function ProfilScreen({ isPro, user, programme, sportActif: sportActifProp, appT
         if (sportChanged && programme?.id) {
           // Sport change → nouveau programme
           const dj = programme.data_json || {};
-          if (onRegenerateProgram) await onRegenerateProgram({ niveau: dj.niveau || programme.niveau, equipement: dj.equipement, douleurs: dj.douleurs, poste: editData.sport === sport ? dj.poste : null, cycle: dj.cycle, ...user?.user_metadata?.onboarding && { poids: user.user_metadata.onboarding.poids, age: user.user_metadata.onboarding.age, taille: user.user_metadata.onboarding.taille }, ...editData }, true);
+          if (onRegenerateProgram) await onRegenerateProgram({ niveau: dj.niveau || programme.niveau, equipement: dj.equipement, douleurs: dj.douleurs, cycle: dj.cycle, ...user?.user_metadata?.onboarding && { poids: user.user_metadata.onboarding.poids, age: user.user_metadata.onboarding.age, taille: user.user_metadata.onboarding.taille }, ...editData }, true);
         } else if (programme?.id) {
           // Juste mettre a jour objectif + frequence sans regenerer ni remettre a zero
           const updatedJson = { ...(programme.data_json || {}), objectif: editData.objectif, frequence: editData.frequence, jours: editData.jours, rythme: editData.rythme };
@@ -5124,14 +5092,23 @@ function ProfilScreen({ isPro, user, programme, sportActif: sportActifProp, appT
               <button onClick={() => setShowEditDrawer(false)} style={{ background: DS.colors.surfaceHigh, border: "none", borderRadius: DS.radius.full, width: 32, height: 32, color: DS.colors.textSec, cursor: "pointer" }}>✕</button>
             </div>
             <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 12 }}>Sport</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 8, marginBottom: 24 }}>
-              {SPORTS.map(sp => (
-                <div key={sp.id} onClick={() => setEditData(d => ({ ...d, sport: sp.id, objectif: null }))} style={{ background: editData.sport === sp.id ? theme.accent + "20" : DS.colors.surfaceHigh, border: `1px solid ${editData.sport === sp.id ? theme.accent : DS.colors.border}`, borderRadius: DS.radius.md, padding: "12px 6px", textAlign: "center", cursor: "pointer", transition: "var(--t-choix)" }}>
-                  <div style={{ fontSize: 24, marginBottom: 4 }}>{sp.emoji}</div>
-                  <div style={{ color: editData.sport === sp.id ? theme.accent : DS.colors.textSec, fontSize: 10, ...s.heading }}>{sp.label}</div>
-                </div>
-              ))}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 24 }}>
+              {SPORTS_GESTES.map(x => {
+                const on = tuileSport(editData.sport, editData.poste)?.id === x.id, [sp, poste = null] = SPORT_DU_GESTE[x.id];
+                return (
+                  <button key={x.id} aria-pressed={on} onClick={() => !on && setEditData(d => ({ ...d, sport: sp, poste: poste || (sp === sport ? progData?.poste || null : null), gestes: [], objectif: null }))} style={{ background: on ? theme.accent + "20" : DS.colors.surfaceHigh, border: `1px solid ${on ? theme.accent : DS.colors.border}`, borderRadius: DS.radius.md, padding: "12px 4px", textAlign: "center", cursor: "pointer", transition: "var(--t-choix)" }}>
+                    <span style={{ display: "block", fontSize: 24, marginBottom: 4 }}>{x.e}</span>
+                    <span style={{ display: "block", color: on ? DS.colors.textPrimary : DS.colors.textSec, fontSize: 12, ...s.heading }}>{x.sport}</span>
+                  </button>
+                );
+              })}
             </div>
+            {tuileSport(editData.sport, editData.poste) && (
+              <>
+                <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 12, fontWeight: 700, color: DS.colors.textSec, marginBottom: 12 }}>Ton geste : un en priorité, un en bonus</p>
+                <div style={{ marginBottom: 24 }}><ChoixGeste sp={tuileSport(editData.sport, editData.poste)} choix={editData.gestes || []} onToucher={(cle) => setEditData(d => basculerGeste(d, cle))} /></div>
+              </>
+            )}
             {editData.sport && (
               <>
                 <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec, letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 12 }}>Objectif</p>
@@ -5586,6 +5563,841 @@ function seanceCourte(seance) {
 
 const Bloom = ({ echelle = 1 }) => <div className="v-bloom" style={{ transform: `scale(${echelle})` }} />;
 
+// ── « Choisis ton geste » : l'athlète voit le geste de son sport, puis ce que son programme va construire ──
+// cles = [moment du cycle, pose] ; même squelette que ExerciseAnimation. Le décor réagit à partir de `impact`.
+// lin : vitesse constante entre les poses (course, corde). coupe : fondu entre deux boucles.
+const PRISE_ADV = [["S", 0, 0], ["S", 0, 0]]; // remplacé par la position de l'adversaire
+const COURSE = [
+  [0, { hip: [50, 52], t: 18, pieds: [[67, 74], [32, 87]], mains: [["S", -12, 15], ["S", 15, 6]] }],
+  [0.25, { hip: [50, 55], t: 18, pieds: [[55, 92], [40, 70]], mains: [["S", -2, 22], ["S", 4, 20]] }],
+  [0.5, { hip: [50, 52], t: 18, pieds: [[32, 87], [67, 74]], mains: [["S", 15, 6], ["S", -12, 15]] }],
+  [0.75, { hip: [50, 55], t: 18, pieds: [[40, 70], [55, 92]], mains: [["S", 4, 20], ["S", -2, 22]] }],
+  [1, { hip: [50, 52], t: 18, pieds: [[67, 74], [32, 87]], mains: [["S", -12, 15], ["S", 15, 6]] }],
+];
+const DRIBBLE = COURSE.map(([t, P], i) => [t, { ...P, hip: [44, P.hip[1] + 2], t: 26, pieds: P.pieds.map(([x, y]) => [x - 6, y]), mains: [["S", 13, i === 2 ? 20 : 14], P.mains[1]] }]);
+const GARDE = { hip: [49, 55], t: 10, pieds: [[58, 92], [34, 92]], mains: [["S", 9, -3], ["S", 14, -1]] };
+const DIRECT_A = { ...GARDE, t: 16, mains: [["S", 26, -1], ["S", 9, 1]] }, DIRECT_B = { ...GARDE, t: 12, mains: [["S", 9, -2], ["S", 26, -2]] };
+const SPORTS_GESTES = [
+  { id: "boxe", sport: "Boxe", e: "🥊", accent: "#FF5252", gestes: [
+    { id: "coup", titre: "Frapper plus fort", court: "puissance", decor: "sac", gants: true, periode: 2.1, impact: 0.36, trace: "main", choc: [84, 28], cles: [
+      [0, { hip: [40, 55], t: 8, pieds: [[53, 92], [28, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+      [0.24, { hip: [37, 57], t: -2, pieds: [[53, 92], [28, 92]], mains: [["S", 3, 5], ["S", 14, -2]] }],
+      [0.36, { hip: [48, 56], t: 17, pieds: [[55, 92], [32, 92]], mains: [["S", 26, -1], ["S", 8, 3]] }],
+      [0.46, { hip: [48, 56], t: 17, pieds: [[55, 92], [32, 92]], mains: [["S", 26, -1], ["S", 8, 3]] }],
+      [0.7, { hip: [40, 55], t: 8, pieds: [[53, 92], [28, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+      [1, { hip: [40, 55], t: 8, pieds: [[53, 92], [28, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    ],
+      gains: ["Ton coup part des hanches", "Ton poing claque plus vite", "Ton bras finit le travail"] },
+    { id: "vite", titre: "Enchaîner plus vite", court: "vitesse", decor: "sac", gants: true, periode: 1.25, impact: 0, rafale: [0.14, 0.4, 0.64, 0.84], cles: [
+      [0, GARDE], [0.14, DIRECT_B], [0.27, GARDE], [0.4, DIRECT_A], [0.52, GARDE], [0.64, DIRECT_B], [0.74, GARDE], [0.84, DIRECT_A], [1, GARDE],
+    ], gains: ["Ton poing revient plus vite", "Tes épaules ne brûlent plus", "Tes coups partent plus vite"] },
+    { id: "rounds", titre: "Tenir tous les rounds", court: "cardio", decor: "corde", periode: 0.6, impact: 0, lin: true, cles: [
+      [0, { hip: [50, 53], t: 2, pieds: [[53, 92], [49, 92]], mains: [["S", 9, 19], ["S", 7, 19]] }],
+      [0.25, { hip: [50, 49], t: 2, pieds: [[53, 88], [49, 88]], mains: [["S", 10, 18], ["S", 8, 18]] }],
+      [0.5, { hip: [50, 43], t: 2, pieds: [[53, 81], [49, 81]], mains: [["S", 9, 17], ["S", 7, 17]] }],
+      [0.75, { hip: [50, 49], t: 2, pieds: [[53, 88], [49, 88]], mains: [["S", 8, 18], ["S", 6, 18]] }],
+      [1, { hip: [50, 53], t: 2, pieds: [[53, 92], [49, 92]], mains: [["S", 9, 19], ["S", 7, 19]] }],
+    ], gains: ["Tu récupères entre les rounds", "Tu restes lucide essoufflé", "Ta garde reste haute"] },
+  ] },
+  { id: "basket", sport: "Basket", e: "🏀", accent: "#FF8C00", gestes: [
+    { id: "dunk", titre: "Dunker", court: "détente", decor: "panier", coupe: true, periode: 2.6, impact: 0.46, trace: "main", choc: [88, 5], cles: [
+      [0, { hip: [26, 54], t: 8, pieds: [[32, 92], [20, 92]], mains: [["S", 12, 18], ["S", 10, 18]] }],
+      [0.18, { hip: [28, 68], t: 38, pieds: [[34, 92], [24, 92]], mains: [["S", -6, 24], ["S", -8, 23]] }],
+      [0.36, { hip: [58, 24], t: 6, pieds: [["H", -10, 34], ["H", 6, 30]], mains: [["S", 10, -23], ["S", 16, 8]] }],
+      [0.46, { hip: [64, 28], t: 16, pieds: [["H", -14, 32], ["H", 2, 33]], mains: [[86, 4], ["S", 14, 14]] }],
+      [0.6, { hip: [67, 34], t: 4, pieds: [["H", -8, 36], ["H", 4, 35]], mains: [[86, 6], ["S", 8, 20]] }],
+      [0.74, { hip: [66, 66], t: 26, pieds: [[70, 92], [60, 92]], mains: [["S", 12, 20], ["S", 10, 20]] }],
+      [0.88, { hip: [66, 53], t: 2, pieds: [[70, 92], [60, 92]], mains: [["S", 3, 25], ["S", 1, 25]] }],
+      [1, { hip: [66, 53], t: 2, pieds: [[70, 92], [60, 92]], mains: [["S", 3, 25], ["S", 1, 25]] }],
+    ],
+      gains: ["Tu pousses plus fort dans le sol", "Tu sautes plus haut", "Tu atterris solide"] },
+    { id: "drive", titre: "Démarrer plus vite", court: "vitesse", decor: "dribble", periode: 0.66, impact: 0, lin: true, cles: DRIBBLE,
+      gains: ["Ton premier pas fait la différence", "Tu pousses fort sur une jambe", "Tes hanches te lancent"] },
+    { id: "contre", titre: "Contrer les tirs", court: "contre", decor: "contre", coupe: true, periode: 2.3, impact: 0.42, trace: "main", choc: [69, -4], cles: [
+      [0, { hip: [30, 58], t: 14, pieds: [[38, 92], [22, 92]], mains: [["S", 14, 14], ["S", 12, 16]] }],
+      [0.22, { hip: [34, 68], t: 34, pieds: [[42, 92], [28, 92]], mains: [["S", -8, 23], ["S", -10, 22]] }],
+      [0.42, { hip: [47, 34], t: 8, pieds: [["H", -10, 35], ["H", 4, 35]], mains: [[67, -4], ["S", 6, 20]] }],
+      [0.52, { hip: [49, 33], t: 14, pieds: [["H", -10, 35], ["H", 4, 35]], mains: [["S", 24, -6], ["S", 4, 22]] }],
+      [0.72, { hip: [48, 66], t: 24, pieds: [[54, 92], [42, 92]], mains: [["S", 12, 20], ["S", 10, 20]] }],
+      [0.86, { hip: [48, 54], t: 3, pieds: [[54, 92], [42, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+      [1, { hip: [48, 54], t: 3, pieds: [[54, 92], [42, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+    ], adv: [
+      [0, { hip: [20, 57], t: 10, pieds: [[26, 92], [14, 92]], mains: [["S", 12, 12], ["S", 11, 13]] }],
+      [0.34, { hip: [20, 53], t: 2, pieds: [[26, 92], [14, 92]], mains: [["S", 9, -22], ["S", 8, -22]] }],
+      [0.6, { hip: [20, 53], t: 0, pieds: [[26, 92], [14, 92]], mains: [["S", 9, -20], ["S", 8, -20]] }],
+      [1, { hip: [20, 54], t: 6, pieds: [[26, 92], [14, 92]], mains: [["S", 4, 24], ["S", 3, 24]] }],
+    ], gains: ["Tu décolles plus vite que lui", "Tu pousses plus fort dans le sol", "Tu restes droit en l'air"] },
+  ] },
+  { id: "foot", sport: "Foot", e: "⚽", accent: "#2EE56B", gestes: [
+    { id: "tir", titre: "Tirer plus fort", court: "frappe", decor: "but", coupe: true, periode: 2.2, impact: 0.42, trace: "pied", choc: [70, 87], cles: [
+      [0, { hip: [30, 54], t: 6, pieds: [[26, 92], [38, 92]], mains: [["S", 8, 22], ["S", -6, 23]] }],
+      [0.26, { hip: [42, 55], t: 4, pieds: [[14, 72], [52, 92]], mains: [["S", 18, 10], ["S", -20, 8]] }],
+      [0.42, { hip: [49, 55], t: 10, pieds: [[66, 87], [52, 92]], mains: [["S", -12, 18], ["S", 16, 12]] }],
+      [0.54, { hip: [52, 54], t: -6, pieds: [[84, 58], [52, 92]], mains: [["S", -20, 8], ["S", 20, 4]] }],
+      [0.78, { hip: [52, 54], t: 4, pieds: [[60, 92], [48, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+      [1, { hip: [52, 54], t: 4, pieds: [[60, 92], [48, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+    ],
+      gains: ["Ton pied d'appui ne bouge plus", "Ta hanche fouette la balle", "La force passe sans se perdre"] },
+    { id: "course", titre: "Sprinter plus vite", court: "vitesse", decor: "vitesse", periode: 0.56, impact: 0, lin: true, cles: COURSE,
+      gains: ["Tu répètes les sprints sans faiblir", "Tes ischios te propulsent", "Ta foulée s'allonge"] },
+    { id: "tete", titre: "Gagner tes têtes", court: "duels", decor: "tete", coupe: true, periode: 2.2, impact: 0.42, choc: [70, -8], cles: [
+      [0, { hip: [40, 55], t: 4, pieds: [[46, 92], [36, 92]], mains: [["S", 6, 22], ["S", 2, 24]] }],
+      [0.2, { hip: [42, 69], t: 34, pieds: [[48, 92], [38, 92]], mains: [["S", -12, 20], ["S", -14, 19]] }],
+      [0.35, { hip: [49, 33], t: -8, pieds: [["H", -14, 32], ["H", -4, 36]], mains: [["S", 12, 4], ["S", 16, 6]] }],
+      [0.42, { hip: [50, 31], t: 18, pieds: [["H", -4, 36], ["H", 6, 34]], mains: [["S", -12, 12], ["S", -6, 16]] }],
+      [0.52, { hip: [51, 35], t: 22, pieds: [["H", 0, 36], ["H", 8, 34]], mains: [["S", -12, 14], ["S", -6, 18]] }],
+      [0.7, { hip: [52, 66], t: 22, pieds: [[58, 92], [47, 92]], mains: [["S", 12, 18], ["S", 10, 20]] }],
+      [0.86, { hip: [52, 54], t: 3, pieds: [[58, 92], [47, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+      [1, { hip: [52, 54], t: 3, pieds: [[58, 92], [47, 92]], mains: [["S", 4, 24], ["S", 2, 24]] }],
+    ], gains: ["Tu montes plus haut que lui", "Tu pousses plus fort dans le sol", "Tu tiens le contact en l'air"] },
+  ] },
+  { id: "jjb", sport: "JJB", e: "🥋", accent: "#4DA3FF", gestes: [
+    { id: "grip", titre: "Tenir tes grips", court: "grip", decor: "prise", gants: true, periode: 2.8, impact: 0.4, cles: [
+      [0, { hip: [30, 56], t: 10, pieds: [[40, 92], [20, 92]], mains: PRISE_ADV }],
+      [0.22, { hip: [31, 57], t: 12, pieds: [[40, 92], [20, 92]], mains: PRISE_ADV }],
+      [0.4, { hip: [23, 62], t: -12, pieds: [[40, 92], [16, 92]], mains: PRISE_ADV }],
+      [0.68, { hip: [23, 62], t: -12, pieds: [[40, 92], [16, 92]], mains: PRISE_ADV }],
+      [1, { hip: [30, 56], t: 10, pieds: [[40, 92], [20, 92]], mains: PRISE_ADV }],
+    ], adv: [
+      [0, { hip: [34, 56], t: 12, pieds: [[42, 92], [26, 92]], mains: [["S", 12, 18], ["S", 9, 20]] }],
+      [0.22, { hip: [33, 56], t: 8, pieds: [[42, 92], [26, 92]], mains: [["S", 12, 18], ["S", 9, 20]] }],
+      [0.4, { hip: [38, 59], t: 58, pieds: [[46, 92], [26, 92]], mains: [["S", 4, 24], ["S", -2, 24]] }],
+      [0.68, { hip: [38, 60], t: 62, pieds: [[46, 92], [26, 92]], mains: [["S", 4, 24], ["S", -2, 24]] }],
+      [1, { hip: [34, 56], t: 12, pieds: [[42, 92], [26, 92]], mains: [["S", 12, 18], ["S", 9, 20]] }],
+    ],
+      gains: ["Tu tires plus fort", "Tes mains tiennent plus longtemps", "Il ne te déplace plus"] },
+    { id: "amenee", titre: "Amener au sol", court: "amenées", decor: "sol", coupe: true, periode: 2.8, impact: 0.74, choc: [76, 92], cles: [
+      [0, { hip: [22, 58], t: 18, pieds: [[32, 92], [12, 92]], mains: [["S", 13, 12], ["S", 14, 8]] }],
+      [0.2, { hip: [26, 69], t: 40, pieds: [[38, 92], [14, 92]], mains: [["S", 14, 14], ["S", 16, 12]] }],
+      [0.36, { hip: [43, 71], t: 50, pieds: [[58, 92], [24, 88]], mains: [[78, 64], [80, 62]] }],
+      [0.56, { hip: [50, 56], t: 14, pieds: [[60, 92], [38, 92]], mains: [[74, 42], [76, 40]] }],
+      [0.74, { hip: [46, 71], t: 52, pieds: [[58, 92], [26, 90]], mains: [[76, 78], [78, 76]] }],
+      [1, { hip: [46, 71], t: 52, pieds: [[58, 92], [26, 90]], mains: [[76, 78], [78, 76]] }],
+    ], adv: [
+      [0, { hip: [26, 55], t: 12, pieds: [[34, 92], [18, 92]], mains: [["S", 12, 12], ["S", 11, 15]] }],
+      [0.3, { hip: [25, 55], t: 12, pieds: [[34, 92], [18, 92]], mains: [["S", 12, 12], ["S", 11, 15]] }],
+      [0.4, { hip: [24, 54], t: 22, pieds: [[32, 90], [17, 92]], mains: [["S", 16, 14], ["S", 14, 18]] }],
+      [0.56, { hip: [25, 38], t: -38, pieds: [["H", 22, 28], ["H", 12, 34]], mains: [["S", 14, -8], ["S", 4, -18]] }],
+      [0.74, { hip: [32, 87], t: -84, pieds: [["H", 24, -18], ["H", 30, -8]], mains: [["S", 10, -14], ["S", -4, -16]] }],
+      [1, { hip: [32, 87], t: -86, pieds: [["H", 22, -14], ["H", 30, -4]], mains: [["S", 12, -6], ["S", -2, -10]] }],
+    ], gains: ["Tes jambes le soulèvent", "Tu entres plus bas et plus loin", "Tes hanches le font décoller"] },
+    { id: "cardio", titre: "Ne jamais caler", court: "cardio", decor: null, periode: 1.9, impact: 0.36, choc: null, cles: [
+      [0, { hip: [44, 54], t: 8, pieds: [[50, 92], [38, 92]], mains: [["S", 12, 10], ["S", 13, 7]] }],
+      [0.2, { hip: [42, 72], t: 48, pieds: [[48, 92], [36, 92]], mains: [["S", 8, 25], ["S", 6, 25]] }],
+      [0.36, { hip: [44, 82], t: 68, pieds: [[6, 92], [8, 92]], mains: [[78, 92], [76, 92]] }],
+      [0.5, { hip: [44, 86], t: 62, pieds: [[6, 92], [8, 92]], mains: [[78, 92], [76, 92]] }],
+      [0.68, { hip: [42, 72], t: 48, pieds: [[48, 92], [36, 92]], mains: [["S", 8, 25], ["S", 6, 25]] }],
+      [0.86, { hip: [44, 54], t: 8, pieds: [[50, 92], [38, 92]], mains: [["S", 12, 10], ["S", 13, 7]] }],
+      [1, { hip: [44, 54], t: 8, pieds: [[50, 92], [38, 92]], mains: [["S", 12, 10], ["S", 13, 7]] }],
+    ], gains: ["Tu restes lucide essoufflé", "Tu récupères plus vite", "Tu tires encore au 3e combat"] },
+  ] },
+];
+
+// J : pied placé dans le repère du corps, pour un corps qui se retourne (x = avant, y = vers les pieds)
+const J = (t, x, y) => { const a = t * Math.PI / 180; return ["H", Math.round((x * Math.cos(a) - y * Math.sin(a)) * 10) / 10, Math.round((x * Math.sin(a) + y * Math.cos(a)) * 10) / 10]; };
+const NAGE = Array.from({ length: 9 }, (_, i) => {
+  // Crawl : la main entre devant, tire sous le corps, sort à la hanche et revient par-dessus l'eau
+  const bras = (u) => { const a = 2 * Math.PI * u, c = Math.cos(a), q = Math.sin(a); return ["S", c > 0 ? 25 * c : 21 * c, q > 0 ? 22 * q : 17 * q]; };
+  const k = 5 * Math.sin(6 * Math.PI * i / 8);
+  return [i / 8, { hip: [46, 49], t: 86, pieds: [["H", -39, 1 + k], ["H", -39, 1 - k]], mains: [bras(i / 8), bras(i / 8 + 0.5)] }];
+});
+// Une foulée de course, déplacée à x (i = étape de la foulée, 0 à 3)
+const foulee = (x, i, t = 18) => { const P = COURSE[i % 4][1]; return { hip: [x, P.hip[1]], t, pieds: P.pieds.map(([a, b]) => [a - 50 + x, b]), mains: P.mains }; };
+// Bras tendus devant la tête, dans l'axe du corps
+const FLECHE = (t) => { const a = t * Math.PI / 180, b = ["S", 26.5 * Math.sin(a), -26.5 * Math.cos(a)]; return [b, b]; };
+const GARDE_BASSE = { hip: [42, 55], t: 8, pieds: [[28, 92], [54, 92]], mains: [["S", 9, -3], ["S", 14, -1]] };
+const [GRIP, AMENEE] = SPORTS_GESTES[3].gestes;
+SPORTS_GESTES.push(
+  { id: "tennis", sport: "Tennis", e: "🎾", accent: "#C8F031", gestes: [{ id: "service", titre: "Servir plus fort", court: "service", decor: "tennis", coupe: true, periode: 2.4, impact: 0.46, choc: [57, -26], cles: [
+    [0, { hip: [40, 54], t: 6, pieds: [[50, 92], [32, 92]], mains: [["S", 12, 16], ["S", 14, 14]] }],
+    [0.16, { hip: [39, 57], t: 2, pieds: [[50, 92], [32, 92]], mains: [["S", -10, 18], ["S", 18, 2]] }],
+    [0.32, { hip: [42, 62], t: -14, pieds: [[50, 92], [34, 92]], mains: [["S", -14, -7], ["S", 9, -24]] }],
+    [0.46, { hip: [47, 46], t: 10, pieds: [["H", 2, 38], ["H", -14, 34]], mains: [["S", 5, -25], ["S", 8, 12]] }],
+    [0.56, { hip: [50, 50], t: 26, pieds: [["H", 4, 38], ["H", -16, 32]], mains: [["S", 24, 4], ["S", 2, 16]] }],
+    [0.7, { hip: [52, 58], t: 34, pieds: [[62, 92], [32, 86]], mains: [["S", -4, 24], ["S", -8, 12]] }],
+    [0.86, { hip: [52, 55], t: 10, pieds: [[60, 92], [42, 92]], mains: [["S", 12, 16], ["S", 14, 14]] }],
+    [1, { hip: [52, 55], t: 10, pieds: [[60, 92], [42, 92]], mains: [["S", 12, 16], ["S", 14, 14]] }],
+  ], gains: ["La puissance part des jambes", "Ton épaule va au bout", "Tu claques de haut en bas"] },
+    { id: "coupdroit", titre: "Un coup droit plus lourd", court: "coup droit", decor: "echange", periode: 2, impact: 0.42, choc: [95, 39], balle: [[0, 132, 20], [0.26, 112, 90], [0.42, 95, 39], [0.62, 190, 8]], cles: [
+      [0, { hip: [42, 56], t: 10, pieds: [[54, 92], [30, 92]], mains: [["S", 12, 14], ["S", 14, 12]] }],
+      [0.2, { hip: [38, 59], t: 2, pieds: [[54, 92], [30, 92]], mains: [["S", -22, 8], ["S", 19, 4]] }],
+      [0.33, { hip: [43, 59], t: 8, pieds: [[55, 92], [31, 92]], mains: [["S", -2, 25], ["S", 12, 12]] }],
+      [0.42, { hip: [48, 57], t: 14, pieds: [[56, 92], [32, 90]], mains: [["S", 23, 10], ["S", -4, 14]] }],
+      [0.56, { hip: [50, 55], t: 14, pieds: [[56, 92], [34, 88]], mains: [["S", 14, -18], ["S", -8, 16]] }],
+      [0.68, { hip: [49, 55], t: 10, pieds: [[56, 92], [33, 90]], mains: [["S", 8, -14], ["S", -4, 18]] }],
+      [0.86, { hip: [42, 56], t: 10, pieds: [[54, 92], [30, 92]], mains: [["S", 12, 14], ["S", 14, 12]] }],
+      [1, { hip: [42, 56], t: 10, pieds: [[54, 92], [30, 92]], mains: [["S", 12, 14], ["S", 14, 12]] }],
+    ], gains: ["Ta hanche lance la raquette", "Tu frappes bien planté", "Ton épaule encaisse la frappe"] },
+    { id: "defense", titre: "Aller chercher toutes les balles", court: "vitesse", decor: "echange", coupe: true, periode: 2, impact: 0.5, choc: [101, 51], balle: [[0, 170, -30], [0.36, 116, 90], [0.5, 101, 51], [0.75, 200, -40]], cles: [
+      [0, { ...foulee(-18, 0), mains: [["S", 12, 12], ["S", 15, 6]] }],
+      [0.12, { ...foulee(-2, 1), mains: [["S", 8, 16], ["S", 4, 20]] }],
+      [0.24, { ...foulee(14, 2), mains: [["S", -2, 22], ["S", -12, 15]] }],
+      [0.36, { hip: [30, 60], t: 24, pieds: [[40, 80], [30, 92]], mains: [["S", -8, 22], ["S", 6, 18]] }],
+      [0.5, { hip: [48, 69], t: 32, pieds: [[72, 92], [18, 89]], mains: [["S", 24, 9], ["S", -20, 8]] }],
+      [0.62, { hip: [49, 69], t: 30, pieds: [[72, 92], [18, 89]], mains: [["S", 20, -14], ["S", -20, 8]] }],
+      [0.82, { hip: [50, 57], t: 12, pieds: [[66, 92], [36, 92]], mains: [["S", 12, 14], ["S", 14, 12]] }],
+      [1, { hip: [50, 57], t: 12, pieds: [[66, 92], [36, 92]], mains: [["S", 12, 14], ["S", 14, 12]] }],
+    ], gains: ["Tu pars au premier pas", "Tu freines sans glisser", "Tu tiens jusqu'au dernier set"] },
+  ] },
+  { id: "rugby", sport: "Rugby", e: "🏉", accent: "#B07CFF", gestes: [{ id: "plaquage", titre: "Plaquer plus fort", court: "plaquage", decor: "rugby", coupe: true, periode: 2.5, impact: 0.4, choc: [66, 52], cles: [
+    [0, { hip: [4, 53], t: 24, pieds: [[20, 76], [-14, 87]], mains: [["S", -12, 15], ["S", 15, 6]] }],
+    [0.13, { hip: [14, 56], t: 30, pieds: [[20, 92], [4, 72]], mains: [["S", 2, 22], ["S", 4, 20]] }],
+    [0.26, { hip: [26, 59], t: 44, pieds: [[10, 88], [42, 88]], mains: [["S", 16, 10], ["S", 14, 12]] }],
+    [0.4, { hip: [40, 62], t: 66, pieds: [[14, 91], [46, 92]], mains: [["S", 14, 4], ["S", 16, 7]] }],
+    [0.58, { hip: [46, 72], t: 76, pieds: [[10, 91], [18, 92]], mains: [["S", 18, 6], ["S", 20, 8]] }],
+    [0.74, { hip: [38, 86], t: 80, pieds: [[2, 92], [6, 92]], mains: [["S", 20, 4], ["S", 22, 2]] }],
+    [1, { hip: [38, 86], t: 80, pieds: [[2, 92], [6, 92]], mains: [["S", 20, 4], ["S", 22, 2]] }],
+  ], adv: [
+    [0, { hip: [20, 54], t: 10, pieds: [[34, 90], [10, 88]], mains: [["S", 8, 13], ["S", 10, 12]] }],
+    [0.2, { hip: [24, 55], t: 12, pieds: [[22, 92], [12, 78]], mains: [["S", 8, 13], ["S", 10, 12]] }],
+    [0.4, { hip: [26, 55], t: 8, pieds: [[36, 92], [16, 92]], mains: [["S", 8, 13], ["S", 10, 12]] }],
+    [0.58, { hip: [26, 62], t: -42, pieds: [["H", 20, 28], ["H", 12, 32]], mains: [["S", 10, 11], ["S", 12, 10]] }],
+    [0.74, { hip: [39, 87], t: -84, pieds: [["H", 24, -14], ["H", 30, -4]], mains: [["S", 12, -6], ["S", 10, -8]] }],
+    [1, { hip: [39, 87], t: -86, pieds: [["H", 26, -10], ["H", 30, 2]], mains: [["S", 12, -6], ["S", 10, -8]] }],
+  ], gains: ["Tes jambes le font reculer", "Tu restes solide à l'impact", "Tu serres et tu ne lâches plus"] },
+    { id: "percee", titre: "Percer la défense", court: "vitesse", decor: "vitesse", periode: 0.6, impact: 0, lin: true, cles: COURSE.map(([t, P], i) => [t, { ...P, t: 26, mains: [["S", 8, 14], ["S", i % 2 ? 25 : 22, 1]] }]),
+      gains: ["Tu prends l'espace avant eux", "Tes hanches te lancent", "Ton raffut les repousse"] },
+    { id: "melee", titre: "Dominer en mêlée", court: "force", decor: "melee", periode: 2.6, impact: 0.26, choc: [52, 44], cles: [
+      [0, { hip: [12, 62], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 15, 8], ["S", 16, 11]] }],
+      [0.14, { hip: [9, 64], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 12, 12], ["S", 13, 14]] }],
+      [0.26, { hip: [18, 60], t: 76, pieds: [[10, 92], [-10, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.42, { hip: [23, 60], t: 77, pieds: [[26, 92], [-10, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.6, { hip: [30, 59], t: 78, pieds: [[26, 92], [6, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.76, { hip: [30, 59], t: 78, pieds: [[26, 92], [6, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [1, { hip: [12, 62], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 15, 8], ["S", 16, 11]] }],
+    ], adv: [
+      [0, { hip: [12, 62], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 15, 8], ["S", 16, 11]] }],
+      [0.14, { hip: [9, 64], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 12, 12], ["S", 13, 14]] }],
+      [0.26, { hip: [18, 61], t: 76, pieds: [[10, 92], [-10, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.42, { hip: [13, 62], t: 72, pieds: [[10, 92], [-18, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.6, { hip: [6, 64], t: 68, pieds: [[-2, 92], [-18, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [0.76, { hip: [6, 64], t: 68, pieds: [[-2, 92], [-18, 91]], mains: [["S", 18, 9], ["S", 19, 12]] }],
+      [1, { hip: [12, 62], t: 66, pieds: [[10, 92], [-10, 91]], mains: [["S", 15, 8], ["S", 16, 11]] }],
+    ], gains: ["Tu pousses plus lourd", "Ton dos reste plat", "Tu ne plies pas"] },
+  ] },
+  { id: "natation", sport: "Natation", e: "🏊", accent: "#22C7F2", gestes: [{ id: "crawl", titre: "Nager plus vite", court: "crawl", decor: "eau", periode: 1.3, impact: 0, lin: true, cles: NAGE, gains: ["Tu tires plus d'eau", "Ton corps reste à plat", "Chaque bras fait sa part"] },
+    { id: "plongeon", titre: "Plonger plus loin", court: "départ", decor: "plongeon", eau: 78, coupe: true, periode: 2.4, impact: 0.6, choc: [100, 78], cles: [
+      [0, { hip: [10, 36], t: 96, pieds: [[20, 61], [4, 61]], mains: [[27, 62], [25, 62]] }],
+      [0.24, { hip: [7, 38], t: 98, pieds: [[20, 61], [4, 61]], mains: [[27, 62], [25, 62]] }],
+      [0.36, { hip: [34, 28], t: 72, pieds: [[20, 61], ["H", -28, 26]], mains: [["S", 24, 6], ["S", 22, 8]] }],
+      [0.47, { hip: [50, 26], t: 92, pieds: [J(92, 0, 40), J(92, -3, 40)], mains: FLECHE(94) }],
+      [0.6, { hip: [64, 46], t: 124, pieds: [J(122, 0, 40), J(122, -3, 40)], mains: FLECHE(126) }],
+      [0.74, { hip: [82, 80], t: 128, pieds: [J(128, 0, 40), J(128, -3, 40)], mains: FLECHE(128) }],
+      [0.9, { hip: [104, 112], t: 120, pieds: [J(120, 0, 40), J(120, -3, 40)], mains: FLECHE(120) }],
+      [1, { hip: [116, 124], t: 112, pieds: [J(112, 0, 40), J(112, -3, 40)], mains: FLECHE(112) }],
+    ], gains: ["Tu décolles plus loin", "Tu pousses fort sur le plot", "Tu entres dans l'eau bien tendu"] },
+    { id: "virage", titre: "Exploser au virage", court: "virage", decor: "virage", eau: 14, coupe: true, periode: 2.2, impact: 0.24, choc: [2, 60], cles: [
+      [0, { hip: [26, 60], t: 80, pieds: [[6, 64], [6, 58]], mains: [["S", 12, 10], ["S", 14, 8]] }],
+      [0.2, { hip: [21, 61], t: 84, pieds: [[6, 64], [6, 58]], mains: FLECHE(88) }],
+      [0.36, { hip: [46, 58], t: 86, pieds: [[6, 63], [6, 58]], mains: FLECHE(86) }],
+      [0.52, { hip: [62, 56], t: 84, pieds: [["H", -40, 6], ["H", -40, 0]], mains: FLECHE(84) }],
+      [0.66, { hip: [74, 54], t: 83, pieds: [["H", -39, 0], ["H", -38, 10]], mains: FLECHE(83) }],
+      [0.8, { hip: [88, 51], t: 82, pieds: [["H", -38, 11], ["H", -40, 2]], mains: FLECHE(82) }],
+      [1, { hip: [112, 46], t: 80, pieds: [["H", -40, 2], ["H", -38, 11]], mains: FLECHE(80) }],
+    ], gains: ["Tu pousses plus fort sur le mur", "Tes jambes se détendent d'un coup", "Tu repars sur un gros appui"] },
+  ] },
+  { id: "sprint", sport: "Sprint", e: "🏃", accent: "#FFD23F", gestes: [{ id: "depart", titre: "Exploser au départ", court: "départ", decor: "blocs", coupe: true, periode: 2, impact: 0.36, cles: [
+    [0, { hip: [24, 70], t: 82, pieds: [[14, 88], [4, 86]], mains: [[52, 91], [50, 91]] }],
+    [0.16, { hip: [27, 61], t: 99, pieds: [[14, 88], [4, 86]], mains: [[53, 91], [51, 91]] }],
+    [0.36, { hip: [27, 61], t: 99, pieds: [[14, 88], [4, 86]], mains: [[53, 91], [51, 91]] }],
+    [0.47, { hip: [43, 58], t: 54, pieds: [[14, 88], ["H", 12, 26]], mains: [["S", 18, -6], ["S", -18, 8]] }],
+    [0.6, { hip: [56, 56], t: 44, pieds: [["H", 14, 24], [40, 91]], mains: [["S", -14, 12], ["S", 18, 2]] }],
+    [0.73, { hip: [69, 54], t: 36, pieds: [[54, 91], ["H", 16, 23]], mains: [["S", 17, 2], ["S", -13, 13]] }],
+    [0.86, { hip: [82, 53], t: 28, pieds: [["H", 17, 22], [66, 90]], mains: [["S", -12, 14], ["S", 16, 5]] }],
+    [1, { hip: [96, 52], t: 22, pieds: [[80, 89], ["H", 17, 22]], mains: [["S", 15, 6], ["S", -12, 15]] }],
+  ], gains: ["La poussée part des hanches", "Tu pousses plus fort dans les blocs", "Tes premiers appuis accrochent"] },
+    { id: "foulee", titre: "Courir plus vite", court: "vitesse max", decor: "vitesse", periode: 0.5, impact: 0, lin: true, cles: [
+      [0, { hip: [50, 49], t: 8, pieds: [[71, 68], [24, 74]], mains: [["S", -15, 16], ["S", 17, 0]] }],
+      [0.25, { hip: [50, 53], t: 8, pieds: [[54, 92], [46, 66]], mains: [["S", -2, 22], ["S", 4, 20]] }],
+      [0.5, { hip: [50, 49], t: 8, pieds: [[24, 74], [71, 68]], mains: [["S", 17, 0], ["S", -15, 16]] }],
+      [0.75, { hip: [50, 53], t: 8, pieds: [[46, 66], [54, 92]], mains: [["S", 4, 20], ["S", -2, 22]] }],
+      [1, { hip: [50, 49], t: 8, pieds: [[71, 68], [24, 74]], mains: [["S", -15, 16], ["S", 17, 0]] }],
+    ], gains: ["Tes ischios te propulsent", "Tu rebondis sur la piste", "Ta foulée s'allonge"] },
+    { id: "arrivee", titre: "Finir plus fort", court: "finish", decor: "arrivee", coupe: true, periode: 2, impact: 0.5, cles: [
+      [0, foulee(-38, 0, 14)], [0.125, foulee(-14, 1, 14)], [0.25, foulee(10, 2, 14)], [0.375, foulee(34, 3, 18)],
+      [0.5, { hip: [56, 53], t: 40, pieds: [[74, 76], [38, 88]], mains: [["S", -20, 4], ["S", -18, 10]] }],
+      [0.625, { hip: [72, 55], t: 34, pieds: [[78, 92], [56, 74]], mains: [["S", -18, 2], ["S", -16, 8]] }],
+      [0.78, { hip: [86, 53], t: 8, pieds: [[72, 88], [98, 88]], mains: [["S", 8, -25], ["S", -8, -25]] }],
+      [1, { hip: [94, 54], t: 2, pieds: [[90, 92], [102, 92]], mains: [["S", 10, -24], ["S", -10, -24]] }],
+    ], gains: ["Tu ralentis moins que les autres", "Tes ischios tiennent jusqu'au bout", "Tu restes grand dans la fatigue"] },
+  ] },
+  { id: "savate", sport: "Boxe française", e: "🥊", accent: "#5B8CFF", gestes: [{ id: "fouette", titre: "Frapper du pied plus haut", court: "pieds", decor: "sac", periode: 2.1, impact: 0.4, trace: "pied", choc: [84, 18], cles: [
+    [0, { hip: [42, 55], t: 8, pieds: [[28, 92], [54, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [0.26, { hip: [47, 52], t: -12, pieds: [["H", 14, 14], [52, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+    [0.4, { hip: [50, 51], t: -34, pieds: [[80, 20], [52, 92]], mains: [["S", -8, 16], ["S", 15, 4]] }],
+    [0.48, { hip: [50, 51], t: -34, pieds: [[80, 20], [52, 92]], mains: [["S", -8, 16], ["S", 15, 4]] }],
+    [0.6, { hip: [47, 52], t: -12, pieds: [["H", 16, 16], [52, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+    [0.76, { hip: [42, 55], t: 8, pieds: [[28, 92], [54, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [1, { hip: [42, 55], t: 8, pieds: [[28, 92], [54, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+  ], gains: ["Ta jambe d'appui ne bouge plus", "Ta hanche lance le pied", "Tu restes droit en frappant"] },
+    { id: "chasse", titre: "Un chassé qui repousse", court: "distance", decor: "sac", periode: 2, impact: 0.4, trace: "pied", choc: [84, 43], cles: [
+      [0, GARDE_BASSE],
+      [0.26, { hip: [43, 53], t: -10, pieds: [["H", 10, 4], [46, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+      [0.4, { hip: [42, 52], t: -32, pieds: [[80, 43], [44, 92]], mains: [["S", -4, 18], ["S", 15, 4]] }],
+      [0.5, { hip: [42, 52], t: -32, pieds: [[80, 43], [44, 92]], mains: [["S", -4, 18], ["S", 15, 4]] }],
+      [0.62, { hip: [43, 53], t: -10, pieds: [["H", 10, 6], [46, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+      [0.78, GARDE_BASSE], [1, GARDE_BASSE],
+    ], gains: ["Ta jambe pousse plus fort", "Ta hanche va au bout", "Tu tiens sur une jambe"] },
+    { id: "enchaine", titre: "Enchaîner pieds et poings", court: "vitesse", decor: "sac", periode: 1.9, impact: 0, rafale: [0.12, 0.32, 0.62], chocs: [[84, 27], [84, 26], [84, 44]], cles: [
+      [0, GARDE], [0.12, DIRECT_A], [0.22, GARDE], [0.32, DIRECT_B], [0.42, GARDE],
+      [0.53, { hip: [45, 53], t: -10, pieds: [["H", 14, 14], [41, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+      [0.62, { hip: [43, 52], t: -26, pieds: [[80, 44], [42, 92]], mains: [["S", -6, 17], ["S", 15, 3]] }],
+      [0.74, { hip: [45, 53], t: -8, pieds: [["H", 14, 18], [41, 92]], mains: [["S", 8, 2], ["S", 14, 0]] }],
+      [0.88, GARDE], [1, GARDE],
+    ], gains: ["Tes poings partent plus vite", "Tu gardes le rythme", "Tu passes du poing au pied sans perdre l'équilibre"] },
+  ] },
+  { id: "muaythai", sport: "Boxe thaï", e: "🥊", accent: "#FF7A1A", gestes: [{ id: "genou", titre: "Des genoux qui font mal", court: "genoux", decor: "sac", periode: 1.9, impact: 0.42, choc: [84, 46], cles: [
+    [0, { hip: [44, 55], t: 8, pieds: [[28, 92], [56, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [0.2, { hip: [48, 56], t: 14, pieds: [[28, 92], [60, 92]], mains: [["S", 18, -10], ["S", 20, -9]] }],
+    [0.42, { hip: [64, 50], t: -16, pieds: [["H", 8, 12], [61, 91]], mains: [["S", 22, 8], ["S", 24, 6]] }],
+    [0.52, { hip: [64, 50], t: -16, pieds: [["H", 8, 12], [61, 91]], mains: [["S", 22, 8], ["S", 24, 6]] }],
+    [0.78, { hip: [44, 55], t: 8, pieds: [[28, 92], [56, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [1, { hip: [44, 55], t: 8, pieds: [[28, 92], [56, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+  ], gains: ["Ton genou part de la hanche", "Tu le tires vers ton genou", "Tu restes droit sur une jambe"] },
+    { id: "lowkick", titre: "Des low kicks plus lourds", court: "low kick", decor: "sac", sacLong: true, periode: 1.9, impact: 0.4, trace: "pied", choc: [84, 72], cles: [
+      [0, GARDE_BASSE],
+      [0.24, { hip: [47, 54], t: -2, pieds: [["H", -4, 26], [55, 92]], mains: [["S", 4, 4], ["S", 14, -1]] }],
+      [0.4, { hip: [52, 53], t: -18, pieds: [[84, 74], [56, 92]], mains: [["S", -16, 14], ["S", 14, 0]] }],
+      [0.48, { hip: [52, 53], t: -18, pieds: [[84, 74], [56, 92]], mains: [["S", -16, 14], ["S", 14, 0]] }],
+      [0.62, { hip: [47, 54], t: 0, pieds: [["H", 4, 28], [55, 92]], mains: [["S", 6, 2], ["S", 14, -1]] }],
+      [0.78, GARDE_BASSE], [1, GARDE_BASSE],
+    ], gains: ["Ta jambe d'appui ne bouge plus", "Ta hanche tourne plus vite", "Tu mets ton poids dedans"] },
+    { id: "clinch", titre: "Dominer au clinch", court: "clinch", decor: "prise", prise: [0, -5], periode: 2.4, impact: 0.46, choc: [57, 45], cles: [
+      [0, { hip: [32, 54], t: 8, pieds: [[22, 92], [42, 92]], mains: PRISE_ADV }],
+      [0.26, { hip: [29, 56], t: 0, pieds: [[20, 92], [42, 92]], mains: PRISE_ADV }],
+      [0.46, { hip: [38, 52], t: -20, pieds: [["H", 8, 12], [41, 92]], mains: PRISE_ADV }],
+      [0.54, { hip: [38, 52], t: -20, pieds: [["H", 8, 12], [41, 92]], mains: PRISE_ADV }],
+      [0.78, { hip: [32, 54], t: 8, pieds: [[22, 92], [42, 92]], mains: PRISE_ADV }],
+      [1, { hip: [32, 54], t: 8, pieds: [[22, 92], [42, 92]], mains: PRISE_ADV }],
+    ], adv: [
+      [0, { hip: [31, 55], t: 10, pieds: [[39, 92], [23, 92]], mains: [["S", 14, 12], ["S", 12, 15]] }],
+      [0.26, { hip: [26, 56], t: 34, pieds: [[38, 92], [20, 92]], mains: [["S", 12, 16], ["S", 10, 18]] }],
+      [0.46, { hip: [20, 56], t: 44, pieds: [[34, 92], [14, 92]], mains: [["S", 8, 18], ["S", 6, 20]] }],
+      [0.54, { hip: [18, 56], t: 46, pieds: [[34, 92], [14, 92]], mains: [["S", 8, 18], ["S", 6, 20]] }],
+      [0.78, { hip: [31, 55], t: 10, pieds: [[39, 92], [23, 92]], mains: [["S", 14, 12], ["S", 12, 15]] }],
+      [1, { hip: [31, 55], t: 10, pieds: [[39, 92], [23, 92]], mains: [["S", 14, 12], ["S", 12, 15]] }],
+    ], gains: ["Il ne sort plus de ta prise", "Tu casses sa posture", "Ton dos ne cède pas"] },
+  ] },
+  { id: "mma", sport: "MMA", e: "🥊", accent: "#FF3D71", gestes: [{ id: "superman", titre: "Le superman punch", court: "explosivité", decor: "sac", coupe: true, periode: 2.1, impact: 0.44, trace: "main", choc: [84, 18], cles: [
+    [0, { hip: [20, 55], t: 8, pieds: [[34, 92], [8, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [0.16, { hip: [24, 62], t: 24, pieds: [[38, 92], [12, 92]], mains: [["S", 6, 4], ["S", 13, 2]] }],
+    [0.32, { hip: [40, 42], t: 12, pieds: [["H", 2, 36], ["H", 12, 24]], mains: [["S", 0, 4], ["S", 14, 0]] }],
+    [0.44, { hip: [49, 40], t: 32, pieds: [["H", -2, 39], ["H", -32, 18]], mains: [["S", 25, 1], ["S", 8, 4]] }],
+    [0.5, { hip: [50, 42], t: 32, pieds: [["H", 0, 39], ["H", -30, 20]], mains: [["S", 25, 1], ["S", 8, 4]] }],
+    [0.66, { hip: [46, 62], t: 16, pieds: [[58, 92], [32, 92]], mains: [["S", 11, -1], ["S", 13, 0]] }],
+    [0.8, { hip: [44, 55], t: 8, pieds: [[58, 92], [32, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+    [1, { hip: [44, 55], t: 8, pieds: [[58, 92], [32, 92]], mains: [["S", 9, -3], ["S", 14, -1]] }],
+  ], gains: ["Tu décolles plus loin", "Ton poing claque au bout", "Ta hanche te projette"] },
+    { ...AMENEE, id: "takedown", titre: "Amener au sol", court: "amenées" },
+    { id: "sprawl", titre: "Stopper ses amenées", court: "défense", decor: "melee", coupe: true, periode: 2.4, impact: 0.46, cles: [
+      [0, { hip: [38, 56], t: 12, pieds: [[48, 92], [28, 92]], mains: [["S", 12, 4], ["S", 14, 8]] }],
+      [0.24, { hip: [38, 59], t: 22, pieds: [[48, 92], [28, 92]], mains: [["S", 14, 12], ["S", 15, 14]] }],
+      [0.46, { hip: [28, 63], t: 60, pieds: [[-6, 88], [-2, 91]], mains: [["S", 16, 12], ["S", 18, 10]] }],
+      [0.64, { hip: [26, 70], t: 64, pieds: [[-8, 91], [-4, 92]], mains: [["S", 17, 12], ["S", 19, 10]] }],
+      [1, { hip: [26, 71], t: 65, pieds: [[-8, 91], [-4, 92]], mains: [["S", 17, 13], ["S", 19, 11]] }],
+    ], adv: [
+      [0, { hip: [10, 56], t: 14, pieds: [[22, 92], [2, 92]], mains: [["S", 12, 6], ["S", 13, 10]] }],
+      [0.24, { hip: [16, 66], t: 44, pieds: [[32, 92], [4, 91]], mains: [["S", 18, 12], ["S", 20, 14]] }],
+      [0.46, { hip: [28, 74], t: 70, pieds: [[8, 92], [-4, 91]], mains: [["S", 20, 8], ["S", 22, 10]] }],
+      [0.64, { hip: [28, 82], t: 82, pieds: [[-8, 92], [-6, 92]], mains: [["S", 20, 10], ["S", 22, 8]] }],
+      [1, { hip: [28, 83], t: 83, pieds: [[-8, 92], [-6, 92]], mains: [["S", 20, 9], ["S", 22, 7]] }],
+    ], gains: ["Tes jambes partent en arrière plus vite", "Ton bassin reste lourd sur lui", "Tu le repousses"] },
+  ] },
+  { id: "judo", sport: "Judo", e: "🥋", accent: "#2ED3C6", gestes: [{ id: "projection", titre: "Projeter ton adversaire", court: "projection", decor: "judo", coupe: true, advDroit: true, periode: 2.8, impact: 0.68, choc: [76, 92], cles: [
+    [0, { hip: [38, 57], t: 14, pieds: [[48, 92], [30, 92]], mains: [["S", 10, 4], ["S", 12, 8]] }],
+    [0.2, { hip: [38, 66], t: 34, pieds: [[48, 92], [30, 92]], mains: [["S", 10, 2], ["S", 12, 6]] }],
+    [0.4, { hip: [37, 58], t: 72, pieds: [[46, 92], [30, 92]], mains: [["S", 14, 8], ["S", 12, 12]] }],
+    [0.54, { hip: [35, 58], t: 84, pieds: [[46, 92], [28, 92]], mains: [["S", 10, 18], ["S", 8, 20]] }],
+    [0.68, { hip: [33, 62], t: 66, pieds: [[44, 92], [26, 92]], mains: [["S", 6, 24], ["S", 4, 24]] }],
+    [1, { hip: [33, 60], t: 56, pieds: [[44, 92], [26, 92]], mains: [["S", 8, 24], ["S", 6, 24]] }],
+  ], adv: [
+    [0, { hip: [20, 54], t: 12, pieds: [[26, 92], [10, 92]], mains: [["S", 20, 8], ["S", 18, 12]] }],
+    [0.2, { hip: [22, 50], t: 38, pieds: [[14, 90], [4, 90]], mains: [["S", 22, 6], ["S", 20, 10]] }],
+    [0.32, { hip: [32, 34], t: 84, pieds: [J(84, 2, 39), J(84, 8, 36)], mains: [["S", 14, 18], ["S", 12, 20]] }],
+    [0.44, { hip: [50, 18], t: 140, pieds: [J(140, 2, 39), J(140, 12, 34)], mains: [["S", 4, 20], ["S", 8, 18]] }],
+    [0.56, { hip: [70, 34], t: 205, pieds: [J(205, 4, 38), J(205, 16, 32)], mains: [["S", -8, 16], ["S", -4, 20]] }],
+    [0.68, { hip: [78, 87], t: 266, pieds: [J(266, 26, 20), J(266, 20, 26)], mains: [["S", -10, -8], ["S", 14, -8]] }],
+    [1, { hip: [78, 87], t: 268, pieds: [J(268, 16, 20), J(268, 4, 22)], mains: [["S", -8, -8], ["S", 14, -4]] }],
+  ], gains: ["Tes jambes le soulèvent", "Ton dos tient la charge", "Tu le tires sur ton dos"] },
+    { id: "fauchage", titre: "Faucher sa jambe", court: "fauchage", decor: "judo", coupe: true, periode: 2.6, impact: 0.64, choc: [86, 92], cles: [
+      [0, { hip: [36, 56], t: 10, pieds: [[26, 92], [46, 92]], mains: [["S", 16, 4], ["S", 17, 8]] }],
+      [0.24, { hip: [44, 54], t: 2, pieds: [[72, 80], [48, 92]], mains: [["S", 14, 2], ["S", 15, 8]] }],
+      [0.42, { hip: [50, 54], t: 26, pieds: [[46, 84], [52, 92]], mains: [["S", 18, 8], ["S", 17, 12]] }],
+      [0.54, { hip: [50, 54], t: 52, pieds: [[18, 66], [52, 92]], mains: [["S", 14, 20], ["S", 12, 22]] }],
+      [0.66, { hip: [49, 55], t: 60, pieds: [[14, 62], [52, 92]], mains: [["S", 8, 24], ["S", 6, 24]] }],
+      [0.84, { hip: [46, 56], t: 38, pieds: [[32, 92], [52, 92]], mains: [["S", 8, 24], ["S", 6, 24]] }],
+      [1, { hip: [46, 56], t: 38, pieds: [[32, 92], [52, 92]], mains: [["S", 8, 24], ["S", 6, 24]] }],
+    ], adv: [
+      [0, { hip: [32, 55], t: 8, pieds: [[40, 92], [24, 92]], mains: [["S", 16, 6], ["S", 14, 10]] }],
+      [0.24, { hip: [31, 55], t: -6, pieds: [[40, 92], [24, 92]], mains: [["S", 18, 4], ["S", 16, 9]] }],
+      [0.42, { hip: [32, 54], t: -24, pieds: [["H", 16, 35], [22, 92]], mains: [["S", 20, 0], ["S", 18, 6]] }],
+      [0.54, { hip: [31, 62], t: -54, pieds: [["H", 32, 20], ["H", 20, 30]], mains: [["S", 18, -10], ["S", 16, -4]] }],
+      [0.66, { hip: [30, 87], t: -84, pieds: [["H", 26, -22], ["H", 32, -8]], mains: [["S", 10, -16], ["S", 4, -18]] }],
+      [1, { hip: [30, 87], t: -86, pieds: [["H", 22, -14], ["H", 30, -4]], mains: [["S", 12, -8], ["S", 2, -12]] }],
+    ], gains: ["Tu tiens fort sur une jambe", "Ta hanche traverse", "Tu le casses en arrière"] },
+    { ...GRIP, id: "garde", titre: "Gagner la garde", court: "saisies", gains: ["Tes mains ne s'ouvrent plus", "Tu tires des deux côtés", "Il ne te déplace plus"] },
+  ] },
+);
+
+function poseGeste(g, cles, f, adv) {
+  let i = 0;
+  while (i < cles.length - 2 && f >= cles[i + 1][0]) i++;
+  const [a, A] = cles[i], [b, B] = cles[i + 1];
+  const x = Math.min(1, Math.max(0, (f - a) / (b - a)));
+  const k = g.lin ? x : x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const prise = adv && g.decor === "prise" && [100 - adv.epaule[0] + (g.prise?.[0] ?? -1), adv.epaule[1] + (g.prise?.[1] ?? 5)];
+  const lie = (P) => prise ? { ...P, mains: [prise, [prise[0] + 2, prise[1] + 3]] } : P;
+  return calculerPose(lie(A), lie(B), k, {});
+}
+
+// ── Corps d'athlète de profil : chaque os du squelette porte une forme musclée, puis la tenue du sport ──
+// Repère d'un membre : y descend le long de l'os, x positif = avant du corps.
+const contour = (pts) => {
+  const n = pts.length, q = (i) => pts[(i + n) % n], f = (v) => Math.round(v * 100) / 100;
+  return `M${pts[0]}` + pts.map((_, i) => {
+    const [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
+    return `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (d[0] - b[0]) / 6)} ${f(c[1] - (d[1] - b[1]) / 6)} ${c[0]} ${c[1]}`;
+  }).join("") + "Z";
+};
+const FORMES_CORPS = {
+  cuisse: contour([[0, -4], [4.6, -1], [6, 5], [5.5, 11], [3.9, 17], [3.5, 21], [2.6, 23.5], [-2.2, 23.5], [-3, 20], [-3.7, 15], [-5.2, 8], [-5.4, 2], [-4, -2]]),
+  tibia: contour([[0, -3], [3.2, -1.5], [3.3, 2], [2.8, 8], [2, 15], [1.8, 20], [0, 21.5], [-1.8, 20], [-2, 15.5], [-4.4, 9.5], [-4.9, 5], [-3.6, 0]]),
+  bras: contour([[0, -4], [3.4, -2], [3.9, 2], [3.2, 5], [3.5, 8], [2.5, 12.5], [1.9, 15.5], [-1.8, 15.5], [-2.6, 11.5], [-3.5, 6.5], [-3.6, 1], [-3, -2.4]]),
+  avantBras: contour([[0, -2], [2.2, -0.6], [2.8, 3], [2, 8], [1.4, 13], [0, 14], [-1.4, 13], [-1.8, 8], [-2.6, 3], [-2, -0.6]]),
+  torse: contour([[0.6, -5], [3.6, -3], [6, 1.5], [7.2, 6], [6.7, 10], [5.3, 14], [4.7, 19], [5, 25], [4.6, 30], [0, 32], [-5, 30.5], [-6.9, 27], [-5.6, 22.5], [-4.3, 18], [-5.2, 12], [-6.4, 6], [-5.8, 0.5], [-3.4, -3.6]]),
+  hanche: contour([[-4.9, 19.5], [0, 20], [4.9, 19.5], [5.4, 25], [5.4, 31], [0, 33.5], [-6, 32], [-7.4, 27], [-5.9, 22.5]]),
+  short: contour([[0, -5], [5.6, -2], [7, 4], [7, 11], [6.2, 14.5], [0, 15.4], [-6.2, 14.5], [-6.5, 8], [-6.5, 2], [-5, -3]]),
+  manche: contour([[0, -5], [4, -3], [4.8, 2], [4.6, 7.6], [0, 8.6], [-4.4, 7.6], [-4.5, 1], [-3.6, -3.4]]),
+  giBras: contour([[0, -5], [4.4, -3], [5, 3], [4.6, 10], [3.8, 16], [0, 17], [-3.8, 16], [-4.6, 9], [-4.8, 1], [-3.8, -3.4]]),
+  giAvantBras: contour([[0, -3], [3.6, -1], [4.2, 5], [4, 10], [0, 10.8], [-3.8, 10], [-3.9, 4], [-3.4, -1]]),
+  giCuisse: contour([[0, -5], [5.6, -2], [7, 5], [6.4, 13], [5, 22], [3, 25], [-3.4, 25], [-5, 19], [-6.2, 9], [-6.3, 2], [-5, -3]]),
+  giTibia: contour([[0, -4], [4.6, -1], [4.8, 7], [4.2, 16], [0, 17], [-4.4, 16], [-5.6, 8], [-4.6, 0]]),
+  giVeste: contour([[0.6, -5], [4.4, -3.4], [7.2, 1.5], [8.2, 7], [7.4, 14], [6.8, 20], [8.2, 33], [7, 36.5], [0, 37], [-8, 36], [-8.4, 30], [-6.2, 20], [-6.6, 12], [-7.2, 5], [-6.4, 0], [-3.8, -4]]),
+  chaussette: contour([[0, 4], [3.6, 5], [3.3, 9], [2.5, 15], [2.2, 20.5], [-2.2, 20.5], [-2.5, 15.5], [-4.9, 10], [-5, 5]]),
+};
+const TETE = "M-1.4 -6.9C2.4 -7.6 5.1 -5.6 5.4 -2.8C5.5 -2 5.1 -1.5 5.4 -0.9L6.7 1.3C6.9 1.7 6.4 1.9 5.8 1.9C5.6 2.3 6 2.7 5.8 3C5.5 3.3 5.9 3.7 5.5 4.1C5.2 4.5 5.6 5.1 5.1 5.9C4.4 6.9 2.9 6.7 1.5 6L-0.8 4.5L-3.8 3.6C-6.6 1.2 -6.9 -6 -1.4 -6.9Z";
+const CHEVEUX = "M4.9 -4.7C3.6 -8.4 -2.4 -8.7 -5 -5.6C-6.8 -3.2 -6.3 0.8 -4.4 2.9L-2.4 2.4L-2 -0.6L-0.4 -1L0 -3.4C1.6 -3.2 3.6 -3.8 4.9 -4.7Z";
+const CHAUSSURE = "M-2.5 -2.2C-3.7 0 -3.6 2.4 -3 3.4L8 3.4C9.4 3.2 8.9 1.2 7 0.5C5.2 -0.1 3.9 -1.1 2.5 -2.6Z";
+const PIED = "M-2 -1.6C-3.1 0.2 -3.2 2.5 -2.2 3.2L6.8 3.3C8.2 3.1 7.8 1.6 6.4 1.2C4.6 0.6 3.2 -0.4 2 -1.8Z";
+// [ombre, base, lumière]
+const PEAUX = { un: ["#5A3322", "#9B6040", "#CF946B"], deux: ["#7A5038", "#BE8A67", "#E6BC98"] };
+const GRIS_TISSU = ["#4A4D56", "#8B8F9A", "#C9CCD4"], NOIR_TISSU = ["#0E0F12", "#24262C", "#4A4D57"], BLANC_TISSU = ["#8F939E", "#DADCE2", "#FFFFFF"];
+const TENUES = {
+  boxe: { short: ["#7E1414", "#D93A3A", "#FF7A70"], gants: ["#7E1414", "#E23E3E", "#FF8A7E"], pied: NOIR_TISSU, peau: "un" },
+  basket: { numero: true, haut: ["#8A4300", "#EE7F0C", "#FFB057"], short: ["#8A4300", "#EE7F0C", "#FFB057"], pied: BLANC_TISSU, peau: "un" },
+  foot: { numero: true, haut: ["#0A6B30", "#1FB857", "#6EF09B"], manches: true, short: BLANC_TISSU, chaussettes: ["#0A6B30", "#1FB857", "#6EF09B"], pied: NOIR_TISSU, peau: "un" },
+  jjb: { gi: ["#133A72", "#2F72C9", "#79B2F7"], ceinture: "#101114", peau: "un" },
+  tennis: { haut: BLANC_TISSU, manches: true, short: NOIR_TISSU, pied: BLANC_TISSU, bandeau: "#C8F031", peau: "deux" },
+  rugby: { haut: ["#43208A", "#7A45D6", "#B594FF"], manches: true, numero: true, short: BLANC_TISSU, chaussettes: ["#43208A", "#7A45D6", "#B594FF"], pied: NOIR_TISSU, peau: "un" },
+  adverseRugby: { haut: GRIS_TISSU, manches: true, short: NOIR_TISSU, chaussettes: GRIS_TISSU, pied: NOIR_TISSU, peau: "deux" },
+  natation: { short: ["#0A5E86", "#14A3D1", "#7FE3FF"], piedsNus: true, pointe: true, bonnet: ["#0A5E86", "#22C7F2"], peau: "deux" },
+  sprint: { haut: ["#8F6A00", "#EDB713", "#FFE486"], short: NOIR_TISSU, pied: ["#8F6A00", "#FFD23F", "#FFF0B0"], peau: "un" },
+  savate: { haut: ["#1B3A8F", "#3F6FE8", "#9BB8FF"], collant: ["#1B3A8F", "#3F6FE8", "#9BB8FF"], gants: ["#1B3A8F", "#5B8CFF", "#B9CEFF"], pied: NOIR_TISSU, peau: "deux" },
+  muaythai: { short: ["#8F3A00", "#F2711A", "#FFB27A"], gants: ["#8F3A00", "#F2711A", "#FFB27A"], piedsNus: true, bandeau: "#FFD23F", peau: "un" },
+  mma: { short: NOIR_TISSU, mitaines: "#FF3D71", piedsNus: true, peau: "un" },
+  judo: { gi: BLANC_TISSU, ceinture: "#101114", peau: "un" },
+  adverseJudo: { gi: ["#133A72", "#2F72C9", "#79B2F7"], ceinture: "#8A4B1F", peau: "deux" },
+  adverseThai: { short: GRIS_TISSU, gants: GRIS_TISSU, piedsNus: true, peau: "deux" },
+  adverseMma: { short: GRIS_TISSU, mitaines: "#C9CCD4", piedsNus: true, peau: "deux" },
+  natationSalle: { haut: ["#0A5E86", "#14A3D1", "#7FE3FF"], short: NOIR_TISSU, pied: BLANC_TISSU, peau: "deux" },
+  savateSalle: { haut: ["#1B3A8F", "#3F6FE8", "#9BB8FF"], short: NOIR_TISSU, pied: NOIR_TISSU, peau: "deux" },
+  muaythaiSalle: { short: ["#8F3A00", "#F2711A", "#FFB27A"], pied: NOIR_TISSU, peau: "un" },
+  mmaSalle: { short: NOIR_TISSU, pied: ["#7A1030", "#FF3D71", "#FF9DB6"], peau: "un" },
+  judoSalle: { haut: BLANC_TISSU, manches: true, short: NOIR_TISSU, pied: BLANC_TISSU, peau: "un" },
+  boxeSalle: { short: ["#7E1414", "#D93A3A", "#FF7A70"], pied: NOIR_TISSU, peau: "un" },
+  jjbSalle: { haut: ["#133A72", "#2F72C9", "#79B2F7"], manches: true, short: NOIR_TISSU, pied: BLANC_TISSU, peau: "un" },
+  adverseBasket: { haut: GRIS_TISSU, short: GRIS_TISSU, pied: NOIR_TISSU, peau: "deux" },
+  adverseJjb: { gi: BLANC_TISSU, ceinture: "#5B2E91", peau: "deux" },
+};
+
+function CorpsGeste({ p, tenue, gid }) {
+  const T = TENUES[tenue], peau = PEAUX[T.peau];
+  const deg = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI - 90;
+  const os = (a, b) => `translate(${a[0]},${a[1]}) rotate(${deg(a, b)})`;
+  const id = (n) => `${gid}-${n}`;
+  const teintes = { peau, haut: T.haut, short: T.short, gants: T.gants, pied: T.pied, gi: T.gi, chaussettes: T.chaussettes, collant: T.collant, bonnet: T.bonnet && [T.bonnet[0], T.bonnet[1], "#C6F3FF"] };
+  const trait = { fill: "none", stroke: peau[0], strokeWidth: 0.42, strokeLinecap: "round" };
+  const pli = (c) => ({ fill: "none", stroke: c[0], strokeWidth: 0.6, strokeLinecap: "round", opacity: 0.6 });
+  const F = FORMES_CORPS, f = (n) => `url(#${id(n)})`;
+
+  const jambe = (j, loin) => {
+    const nu = T.gi || T.piedsNus;
+    const [h, g0, c] = j, g = [g0[0], Math.min(g0[1], 91)], rot = ((deg(g, c) + 540) % 360) - 180;
+    // Pied à plat près du sol, pointe relâchée en l'air, sur les orteils à plat ventre
+    const sol = Math.min(1, Math.max(0, (c[1] - 83) / 8)), angle = T.pointe ? rot + 62 : c[1] < 80 && Math.abs(rot) > 100 ? rot + 20 : Math.abs(rot) > 58 ? Math.sign(rot) * 42 : (1 - sol) * (rot + 24);
+    return (
+      <g>
+        <g transform={`translate(${c[0]},${c[1]}) rotate(${angle})`}>
+          <path d={nu ? PIED : CHAUSSURE} fill={f(nu ? "peau" : "pied")} />
+          {!nu && <path d="M-3.1 2.6L8.6 2.6L8 3.6L-3 3.6Z" fill={T.pied === NOIR_TISSU ? "#E9EAEE" : "#2A2C33"} />}
+        </g>
+        <g transform={os(g, c)}>
+          <path d={F.tibia} fill={f("peau")} />
+          {!T.gi && <path d="M-1.6 2.5C-2.6 6 -2.2 10 -1.2 13" {...trait} opacity="0.5" />}
+          {T.collant && <path d={F.tibia} fill={f("collant")} />}
+          {T.chaussettes && <path d={F.chaussette} fill={f("chaussettes")} />}
+          {T.gi && <><path d={F.giTibia} fill={f("gi")} /><path d="M-3 4L2 6.5M-3.4 11L1 12.5" {...pli(T.gi)} /></>}
+        </g>
+        <g transform={os(h, g)}>
+          <path d={T.gi ? F.giCuisse : F.cuisse} fill={f(T.gi ? "gi" : "peau")} />
+          {!T.gi && <><path d="M0.6 13C1.6 16 2.4 17.6 1.8 20.4" {...trait} opacity="0.55" /><path d="M-1.4 12C-2 15 -1.8 18 -1.6 20" {...trait} opacity="0.35" /></>}
+          {T.short && <><path d={F.short} fill={f("short")} /><path d="M5.4 -1L5.2 14" {...pli(T.short)} /><path d="M-3 4C-1 7 0 10 0.4 14.6" {...pli(T.short)} /></>}
+          {T.collant && <><path d={F.cuisse} fill={f("collant")} /><path d="M3.4 0L2 21" fill="none" stroke="#fff" strokeWidth="1" opacity="0.8" /></>}
+          {T.gi && <path d="M-3 4L3 8M-3.4 17L3 20M-2 21L2.6 22.6" {...pli(T.gi)} />}
+        </g>
+        {loin && <g opacity="0.42"><path transform={os(h, g)} d={T.gi ? F.giCuisse : F.short} fill="#000" /><path transform={os(h, g)} d={F.cuisse} fill="#000" /><path transform={os(g, c)} d={T.gi ? F.giTibia : F.tibia} fill="#000" /></g>}
+      </g>
+    );
+  };
+  const bras = (b, loin) => {
+    const [e, c, m] = b;
+    return (
+      <g>
+        <g transform={os(e, c)}>
+          <path d={F.bras} fill={f("peau")} />
+          {!T.gi && <><path d="M3 4.4C0.8 5.4 -1 5 -2.8 3.6" {...trait} opacity="0.5" /><path d="M-0.4 6.6C0.2 9 0.2 11 -0.2 13" {...trait} opacity="0.35" /></>}
+          {T.manches && <><path d={F.manche} fill={f("haut")} /><path d="M-4 6.4C-1 7.4 2 7.4 4.4 6.4" fill="none" stroke="#fff" strokeWidth="0.8" opacity="0.8" /></>}
+          {T.gi && <><path d={F.giBras} fill={f("gi")} /><path d="M-3 6L2.6 9M-3 12L2 13.6" {...pli(T.gi)} /></>}
+        </g>
+        <g transform={os(c, m)}>
+          <path d={F.avantBras} fill={f("peau")} />
+          {T.gi && <><path d={F.giAvantBras} fill={f("gi")} /><path d="M-2.4 3L2.4 5" {...pli(T.gi)} /></>}
+          {T.gants
+            ? <><path d="M-2.4 8.6L2.6 8.6L2.9 12.6L-2.8 12.6Z" fill="#F1F2F5" /><path d="M-3.4 12C-5 15 -4.6 20 -1.4 21.2C2 22.2 5 20 5 16.4C5 13.8 4 12.2 3 11.8Z" fill={f("gants")} /><path d="M3.2 12.6C5.6 13 6 16.4 4.2 17.6C3 18 2.4 16.6 2.6 15.4" fill={T.gants[1]} stroke={T.gants[0]} strokeWidth="0.5" /></>
+            : <><path d="M-1.6 12.4C-2.6 14.4 -2.4 17.4 -0.8 18.2C1 18.8 2.6 17.6 2.6 15.6C2.6 14 1.8 12.8 1.4 12.2Z" fill={f("peau")} /><path d="M1.6 13.4C3 13.8 3.2 15.8 2.2 16.6" fill="none" stroke={peau[1]} strokeWidth="1.3" strokeLinecap="round" /><path d="M-1.2 16.4L1.4 16.8" {...trait} opacity="0.5" />{T.mitaines && <path d="M-1.9 11.4L1.9 11.4L2.8 15.6C2 17 -1 17.4 -2.2 16.4Z" fill={T.mitaines} stroke="#7A1030" strokeWidth="0.4" />}</>}
+        </g>
+        {loin && <g opacity="0.42"><path transform={os(e, c)} d={T.gi ? F.giBras : F.bras} fill="#000" /><path transform={os(c, m)} d={T.gi ? F.giAvantBras : F.avantBras} fill="#000" /></g>}
+      </g>
+    );
+  };
+  // La tête suit le buste à moitié : l'athlète garde les yeux devant lui
+  const penche = p.t * 180 / Math.PI, regard = penche * (Math.abs(penche) > 120 ? 1 : Math.abs(penche) > 60 ? 0.8 : 0.5);
+  return (
+    <g>
+      <defs>
+        {Object.entries(teintes).filter(([, c]) => c).map(([n, c]) => (
+          <linearGradient key={n} id={id(n)} x1="0" y1="0" x2="1" y2="0.12">
+            <stop offset="0%" stopColor={c[0]} /><stop offset="48%" stopColor={c[1]} /><stop offset="82%" stopColor={c[2]} /><stop offset="100%" stopColor={c[1]} />
+          </linearGradient>
+        ))}
+      </defs>
+      {bras(p.bras[1], true)}
+      {jambe(p.jambes[1], true)}
+      <line x1={p.epaule[0]} y1={p.epaule[1]} x2={p.tete[0] - 1} y2={p.tete[1] + 2} stroke={peau[1]} strokeWidth="5.6" strokeLinecap="round" />
+      <g transform={os(p.epaule, p.bassin)}>
+        <path d={F.torse} fill={f("peau")} />
+        {!T.haut && !T.gi && <g {...trait} opacity="0.6"><path d="M0.8 9.6C3 11.4 5.8 11 6.9 8.8" /><path d="M2.6 13.2C3.4 13.6 4.4 13.6 5.2 13.2M2.4 16.4C3.2 16.8 4 16.8 4.8 16.4M2.4 19.6C3.2 20 4 20 4.7 19.6" /><path d="M1.6 12C1.2 15 1.2 18 1.8 21" /><path d="M-3.6 8C-2.2 11 -2.4 15 -3.4 18" /></g>}
+        {T.haut && <><path d={F.torse} fill={f("haut")} /><path d="M-4 6C-2 11 -3 17 -1 24M3 15C1.6 18 2 22 3 26" {...pli(T.haut)} />{T.numero && <text x="0.4" y="16" textAnchor="middle" fontSize="8" fontWeight="900" fill="#fff" opacity="0.92" fontFamily="Inter,sans-serif">9</text>}</>}
+        {T.collant && <path d={F.hanche} fill={f("collant")} />}
+        {T.short && <><path d={F.hanche} fill={f("short")} /><path d="M-5 20.4C-2 21.4 2 21.4 5 20.4" fill="none" stroke="#fff" strokeWidth="1.3" opacity="0.85" /></>}
+      </g>
+      <g transform={`translate(${p.tete[0]},${p.tete[1]}) rotate(${regard})`}>
+        <path d={TETE} fill={f("peau")} />
+        <path d={CHEVEUX} fill={T.peau === "un" ? "#34271F" : "#5A4130"} />
+        {T.bonnet && <path d="M5.3 -3.4C4.8 -8.6 -2.6 -9.2 -5.4 -5.8C-7 -3.2 -6.4 0.6 -4.8 2.2C-2 0.6 2 -2 5.3 -3.4Z" fill={f("bonnet")} />}
+        {T.bandeau && <path d="M5.2 -4.4C2 -5 -2.6 -4.4 -5.9 -2.6" fill="none" stroke={T.bandeau} strokeWidth="1.5" />}
+        <path d="M-1.9 0.2C-0.9 -0.7 0 0 -0.4 1.2C-0.7 2 -1.5 2.1 -1.8 1.5" fill={peau[1]} stroke={peau[0]} strokeWidth="0.4" />
+        <path d="M3 -1.9L5 -1.7" stroke="#1A1310" strokeWidth="0.75" strokeLinecap="round" />
+        <path d="M3.9 -0.6L4.7 -0.5" stroke="#1A1310" strokeWidth="0.85" strokeLinecap="round" />
+        <path d="M4.5 3.5L5.5 3.5" stroke={peau[0]} strokeWidth="0.45" strokeLinecap="round" />
+        {T.bonnet && <path d="M-4.6 -1.6L2.6 -1.2M2.8 -1.8L5.4 -1.6L5 0.4L3 0.4Z" fill="#12313F" stroke="#12313F" strokeWidth="0.8" />}
+      </g>
+      {jambe(p.jambes[0])}
+      {T.gi && <g transform={os(p.epaule, p.bassin)}><path d={F.giVeste} fill={f("gi")} /><path d="M1.5 -4C5.6 2 6.6 9 1.6 21" fill="none" stroke={T.gi[2]} strokeWidth="2.2" opacity="0.8" /><path d="M-4 8L-1 12M-4 14L-1 17M-4 26L0 33M3 25L4.4 34" {...pli(T.gi)} /><path d="M-6.2 21.6C-2 23.2 3 23.2 7 21.6" fill="none" stroke={T.ceinture} strokeWidth="2.8" /><path d="M5.4 22.4L7.6 31M5.2 22.6L4 30" stroke={T.ceinture} strokeWidth="1.9" strokeLinecap="round" /></g>}
+      {bras(p.bras[0])}
+    </g>
+  );
+}
+
+let numeroGeste = 0;
+function GesteAnime({ geste: g, accent }) {
+  const svg = useRef(null);
+  const [gid] = useState(() => `ge${++numeroGeste}`);
+  const sport = SPORTS_GESTES.find(x => x.gestes.includes(g))?.id || "boxe";
+  const [f, setF] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setF(g.rafale ? g.rafale[1] : g.impact + 0.02); return; }
+    let id, debut;
+    const tick = (t) => { debut = debut ?? t; if (visible) setF(((t - debut) / (g.periode * 1000)) % 1); id = requestAnimationFrame(tick); };
+    id = requestAnimationFrame(tick);
+    // Hors de l'écran, l'animation s'arrête : 12 sports à la fois, ça compte sur un téléphone
+    let visible = true;
+    const vue = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    vue.observe(svg.current);
+    return () => { cancelAnimationFrame(id); vue.disconnect(); };
+  }, [g]);
+
+  const blanc = (o) => `rgba(255,255,255,${o})`;
+  const adv = g.adv && poseGeste(g, g.adv, f);
+  const p = poseGeste(g, g.cles, f, adv);
+  const apres = (f - g.impact) * g.periode; // secondes depuis l'impact
+  const touche = apres >= 0;
+  const bout = (q) => g.trace === "pied" ? q.jambes[0][2] : q.bras[0][2];
+  // Traînée : où était la main ou le pied juste avant
+  const trainee = g.trace && f < g.impact + 0.12 && f > 0.08
+    ? Array.from({ length: 9 }, (_, i) => bout(poseGeste(g, g.cles, Math.max(0, f - i * 0.013), adv))) : [];
+  const main = p.bras[0][2];
+  const eclats = [];
+  if (g.choc && touche && apres < 0.3) eclats.push([g.choc, apres / 0.3, 1]);
+  (g.rafale || []).forEach((m, i) => { const a = (f - m) * g.periode; if (a >= 0 && a < 0.16) eclats.push([g.chocs?.[i] || [84, i % 2 ? 27 : 26], a / 0.16, 0.7]); });
+  const inclinaison = g.rafale ? -4 - 2.5 * Math.sin(f * 8 * Math.PI) : touche ? -13 * Math.exp(-2.6 * apres) * Math.sin(8 * apres) : 0;
+  const entre = (pts) => { const i = Math.max(1, pts.findIndex(q => q[0] > f)), [a, b] = f >= pts.at(-1)[0] ? [pts.at(-1), pts.at(-1)] : [pts[i - 1], pts[i]], k = b[0] > a[0] ? (f - a[0]) / (b[0] - a[0]) : 1; return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; };
+  const ballon = (x, y) => (
+    <g transform={`translate(${x},${y}) rotate(${f * 360})`}>
+      <circle r="5.6" fill="#E8792B" /><circle cx="-1.4" cy="-1.6" r="3.4" fill="#F7A35C" opacity="0.6" />
+      <path d="M-5.6 0H5.6M0 -5.6V5.6M-4 -4C-1.6 -1.6 -1.6 1.6 -4 4M4 -4C1.6 -1.6 1.6 1.6 4 4" fill="none" stroke="#4A2108" strokeWidth="0.55" />
+    </g>
+  );
+  const balle = (x, y) => (
+    <g transform={`translate(${x},${y}) rotate(${x * 9})`}>
+      <circle r="4.8" fill="#F6F7F9" /><path d="M0 -2L1.9 -0.6L1.2 1.6L-1.2 1.6L-1.9 -0.6Z" fill="#1C1E24" />
+      <path d="M0 -2V-4.7M1.9 -0.6L4.5 -1.5M1.2 1.6L2.8 3.9M-1.2 1.6L-2.8 3.9M-1.9 -0.6L-4.5 -1.5" stroke="#1C1E24" strokeWidth="0.7" />
+    </g>
+  );
+  const sac = g.sacLong ? 84 : 56, eau = g.decor === "eau" ? 45 : g.eau;
+  const fondu = g.coupe ? Math.min(1, f / 0.05, (1 - f) / 0.05) : 1;
+
+  return (
+    <svg ref={svg} viewBox="-2 -36 112 134" style={{ width: "100%", height: "100%", display: "block", overflow: "visible" }} role="img" aria-label={`Animation : ${g.titre}`}>
+      {!eau && <line x1="-2" y1="95.5" x2="110" y2="95.5" stroke={blanc(0.16)} strokeWidth="0.8" />}
+      {g.decor === "sac" && (
+        <g transform={`rotate(${inclinaison} 92 -36)`}>
+          <line x1="92" y1="-36" x2="92" y2="2" stroke={blanc(0.35)} strokeWidth="1.4" />
+          <rect x="84.5" y="2" width="15" height={sac} rx="4" fill="#3A3D46" /><rect x="84.5" y="2" width="5" height={sac} rx="3" fill="#5B5F6B" opacity="0.7" /><rect x="94" y="2" width="5.5" height={sac} rx="3" fill="#1B1D22" opacity="0.8" /><path d={`M84.5 6H99.5M84.5 ${sac - 3}H99.5`} stroke={blanc(0.25)} strokeWidth="0.6" />
+          <rect x="84.5" y="20" width="15" height="5" fill={accent} />
+        </g>
+      )}
+      {g.decor === "panier" && (
+        <g>
+          <line x1="104" y1="-28" x2="104" y2="95" stroke={blanc(0.22)} strokeWidth="2" />
+          <rect x="100" y="-24" width="2.6" height="32" rx="1" fill={blanc(0.75)} />
+          <g transform={`rotate(${touche ? 9 * Math.exp(-3.5 * apres) * Math.cos(16 * apres) : 0} 100 5)`}>
+            <line x1="84" y1="5" x2="100" y2="5" stroke={accent} strokeWidth="2" strokeLinecap="round" />
+            <path d="M85 6 L88 18 L96 18 L99 6 M89 6 L94 18 M95 6 L90 18" fill="none" stroke={blanc(0.5)} strokeWidth="0.7" />
+          </g>
+        </g>
+      )}
+      {(g.decor === "but" || g.decor === "tete") && <path d="M104 95 V36 M104 36 L110 40 M104 46 H110 M104 56 H110 M104 66 H110 M104 76 H110 M104 86 H110" stroke={blanc(0.4)} strokeWidth="1.2" fill="none" />}
+      {(g.decor === "vitesse" || g.decor === "dribble") && [[10, 0, 26], [30, 0.4, 18], [52, 0.7, 30], [74, 0.2, 20]].map(([y, d, l]) => {
+        const v = (f + d) % 1, x = 108 - 130 * v;
+        return <line key={y} x1={x} y1={y} x2={x + l} y2={y} stroke={accent} strokeWidth="1.4" strokeLinecap="round" opacity={0.5 * Math.sin(Math.PI * v)} />;
+      })}
+      {g.decor === "plongeon" && <><path d="M-30 98V74H8V98Z" fill={blanc(0.14)} /><path d="M0 74V68H14V74Z" fill={blanc(0.3)} /><path d="M-6 68L-4 64.5H25L27 68Z" fill={accent} /></>}
+      {g.decor === "virage" && <g><rect x="-40" y="4" width="42" height="120" fill={blanc(0.2)} /><path d="M2 4V124" stroke={blanc(0.5)} strokeWidth="1" /><path d="M-40 34H2M-40 50H2M-40 66H2M-40 82H2" stroke={blanc(0.18)} strokeWidth="0.7" /><path d="M2 46V74" stroke={accent} strokeWidth="2.4" /></g>}
+      {g.decor === "arrivee" && <g><path d="M88 95V-24" stroke={blanc(0.4)} strokeWidth="1.8" />{Array.from({ length: 18 }, (_, i) => <rect key={i} x={70 + (i % 6) * 6} y={-30 + Math.floor(i / 6) * 6} width="6" height="6" fill={(i + Math.floor(i / 6)) % 2 ? "#fff" : "#1B1D22"} />)}</g>}
+      {g.decor === "blocs" && <><path d="M-6 95L0 84L3 95ZM5 95L11 85L14 95Z" fill={blanc(0.4)} />{touche && [[30, 26], [48, 34], [66, 22]].map(([y, l], i) => <line key={y} x1={p.bassin[0] - 22 - l} y1={y} x2={p.bassin[0] - 22} y2={y} stroke={accent} strokeWidth="1.4" strokeLinecap="round" opacity={Math.min(0.5, apres) * (1 - i * 0.2)} />)}</>}
+      <g opacity={fondu}>
+        {!eau && <ellipse cx={p.bassin[0] + 2} cy="95.5" rx="22" ry="2.6" fill={accent} opacity="0.22" />}
+        {trainee.slice(1).map((q, i) => <line key={i} x1={trainee[i][0]} y1={trainee[i][1]} x2={q[0]} y2={q[1]} stroke={accent} strokeWidth={8 - i * 0.8} strokeLinecap="round" opacity={0.42 - i * 0.048} />)}
+        {adv && <g transform={g.advDroit ? undefined : "translate(100,0) scale(-1,1)"}><CorpsGeste p={adv} tenue={{ basket: "adverseBasket", rugby: "adverseRugby", judo: "adverseJudo", muaythai: "adverseThai", mma: "adverseMma" }[sport] || "adverseJjb"} gid={`${gid}a`} /></g>}
+        <CorpsGeste p={p} tenue={g.decor === "corde" ? "boxeSalle" : sport} gid={gid} />
+        </g>{eau && (() => {
+          const onde = (y, d) => "M-30 " + y + Array.from({ length: 24 }, (_, i) => ` L${-30 + (i + 1) * 7} ${y + 1.6 * Math.sin(i * 0.9 + d + f * 4 * Math.PI)}`).join("");
+          return <><path d={onde(eau, 0) + " V260 H-30 Z"} fill={accent} opacity="0.3" /><path d={onde(eau, 0)} fill="none" stroke="#D6F7FF" strokeWidth="1.3" opacity="0.9" />
+            {[[eau + 17, 1], [eau + 31, 2.4]].map(([y, d]) => <path key={y} d={onde(y, d)} fill="none" stroke={accent} strokeWidth="0.8" opacity="0.35" />)}
+            {g.decor === "virage" && touche && Array.from({ length: 9 }, (_, i) => { const v = (f * 3 + i / 9) % 1; return <circle key={i} cx={p.bassin[0] - 40 - 14 * v - i} cy={p.bassin[1] + 6 * Math.sin(i * 2) - 14 * v} r={2 - 1.4 * v} fill="#E6FAFF" opacity={0.8 * (1 - v)} />; })}
+            {g.decor === "eau" && Array.from({ length: 6 }, (_, i) => { const v = (f * 3 + i / 6) % 1; return <circle key={i} cx={2 - 10 * v - i} cy={44 - 22 * v * (1 - v) * (1 + i % 3)} r={1.5 - v} fill="#E6FAFF" opacity={1 - v} />; })}</>;
+        })()}<g opacity={fondu}>
+        {sport === "tennis" && (() => {
+          const [c, m] = p.bras[0].slice(1), a = Math.atan2(m[1] - c[1], m[0] - c[0]) * 180 / Math.PI;
+          const haut = p.bras[1][2], u = Math.max(0, (f - 0.26) / (g.impact - 0.26));
+          const b = g.balle ? entre(g.balle) : touche ? [57 + 190 * apres, -26 + 150 * apres] : f < 0.26 ? [haut[0] + 1, haut[1] - 4] : [49 + 8 * u, -8 - 18 * u - 22 * u * (1 - u)];
+          return <>
+            <g transform={`translate(${m[0]},${m[1]}) rotate(${a})`}>
+              <path d="M-3 0H10" stroke="#E9EAEE" strokeWidth="1.8" strokeLinecap="round" /><path d="M9 0L13 -3.4M9 0L13 3.4" stroke={accent} strokeWidth="1.2" />
+              <ellipse cx="18.5" cy="0" rx="7.6" ry="5.8" fill={blanc(0.1)} stroke={accent} strokeWidth="1.6" />
+              <path d="M13 -3V3M16 -5V5M19 -5.6V5.6M22 -5V5M12 -2H25M11.5 0H26M12 2H25" stroke={blanc(0.45)} strokeWidth="0.35" />
+            </g>
+            <circle cx={b[0]} cy={b[1]} r="2.8" fill="#D8F53C" />
+          </>;
+        })()}
+        {sport === "rugby" && g.decor !== "melee" && (() => {
+          const [x, y, a] = adv ? [100 - adv.bras[0][2][0] - 1, adv.bras[0][2][1] - 1, -35 - adv.t * 57] : [main[0] + 1, main[1] - 2, -30];
+          return <g transform={`translate(${x},${y}) rotate(${a})`}><ellipse rx="7" ry="4.3" fill="#EDE6DA" /><path d="M-6.8 0H6.8M-2 -1.2V1.2M0 -1.2V1.2M2 -1.2V1.2" stroke="#5B3FA0" strokeWidth="0.7" /></g>;
+        })()}
+        {g.decor === "arrivee" && (touche
+          ? <path d={`M${p.epaule[0] + 5} ${p.epaule[1] + 7}` + Array.from({ length: 7 }, (_, i) => `L${p.epaule[0] - 1 - i * 7} ${p.epaule[1] + 8 + i * 1.5 + 3 * Math.sin(i * 1.2 - f * 30)}`).join("")} fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity={Math.max(0, 1 - apres / 0.9)} />
+          : <path d="M88 34L72 40" stroke={accent} strokeWidth="3" strokeLinecap="round" />)}
+        {g.decor === "plongeon" && touche && Array.from({ length: 12 }, (_, i) => { const v = apres / 0.7, d = (i - 5.5) * 3.4; return v < 1 && <circle key={i} cx={98 + d * (0.4 + v)} cy={78 - [24, 40, 30, 52, 36, 60, 44, 56, 32, 46, 26, 36][i] * 2.6 * v * (1 - v)} r={2.2 * (1 - v) + 0.4} fill="#E6FAFF" opacity={1 - v} />; })}
+        {g.decor === "corde" && [0.1, 0.05, 0].map((r, i) => {
+          const a = 2 * Math.PI * (f - r), h = [main[0] - 2, main[1]], R = 56;
+          const x = h[0] + 30 * Math.sin(a), y = h[1] - R * Math.cos(a);
+          return <path key={i} d={`M${h[0]} ${h[1]} Q${h[0] + 34 * Math.sin(a - 0.7)} ${h[1] - R * 0.8 * Math.cos(a - 0.7)} ${x} ${y}`} fill="none" stroke={accent} strokeWidth="2" strokeLinecap="round" opacity={[0.15, 0.35, 1][i]} />;
+        })}
+        {g.decor === "panier" && (touche ? ballon(92, Math.min(90, 10 + 130 * apres * apres)) : ballon(main[0] + 1, main[1] - 3))}
+        {g.decor === "dribble" && ballon(main[0] + 2, 89 - (89 - main[1] - 6) * Math.abs(Math.cos(Math.PI * f)))}
+        {g.decor === "contre" && (touche ? ballon(69 + 95 * apres, -8 - 30 * apres + 120 * apres * apres) : ballon(100 - adv.bras[0][2][0] - 1, adv.bras[0][2][1] - 5))}
+        {g.decor === "but" && (() => {
+          const v = touche ? Math.min(1, apres / 0.2) : 0;
+          return balle(72 + 30 * v, 90 - 36 * v + (touche && apres > 0.2 ? Math.min(36, 70 * (apres - 0.2) ** 2) : 0));
+        })()}
+        {g.decor === "tete" && (() => {
+          if (!touche) { const v = f / g.impact; return balle(112 - 41 * v, -30 + 22 * v * v); }
+          const v = Math.min(1, apres / 0.24);
+          return balle(71 + 32 * v, -8 + 60 * v + (apres > 0.24 ? Math.min(38, 80 * (apres - 0.24) ** 2) : 0));
+        })()}
+        {eclats.map(([c, e, force], n) => Array.from({ length: 8 }, (_, i) => {
+          const a = i * Math.PI / 4 + 0.3, r1 = (6 + 8 * e) * force, r2 = r1 + 8 * force * (1 - e);
+          return <line key={`${n}-${i}`} x1={c[0] + r1 * Math.cos(a)} y1={c[1] + r1 * Math.sin(a)} x2={c[0] + r2 * Math.cos(a)} y2={c[1] + r2 * Math.sin(a)} stroke="#fff" strokeWidth="1.8" strokeLinecap="round" opacity={1 - e} />;
+        }))}
+      </g>
+    </svg>
+  );
+}
+
+// Sport (et discipline) de l'app pour chaque tuile, et objectif qui va avec chaque geste. Clé d'un geste : « sport.geste »,
+// la même que dans GESTES de generate-program : en ajouter un ici demande de l'ajouter là-bas.
+const SPORT_DU_GESTE = {
+  boxe: ["combat", "boxe_anglaise"], basket: ["basketball"], foot: ["football"], jjb: ["combat", "jiu_jitsu"], tennis: ["tennis"], rugby: ["rugby"],
+  natation: ["natation"], sprint: ["sprint"], savate: ["combat", "boxe_francaise"], muaythai: ["combat", "boxe_thai"], mma: ["combat", "mma"], judo: ["combat", "judo"],
+};
+const OBJECTIF_DU_GESTE = {
+  boxe: { coup: "explosivite", vite: "explosivite", rounds: "endurance" },
+  basket: { dunk: "detente", drive: "explosivite", contre: "detente" },
+  foot: { tir: "force", course: "explosivite", tete: "explosivite" },
+  jjb: { grip: "force", amenee: "explosivite", cardio: "endurance" },
+  tennis: { service: "force", coupdroit: "force", defense: "explosivite" },
+  rugby: { plaquage: "force", percee: "explosivite", melee: "force" },
+  natation: { crawl: "endurance", plongeon: "force", virage: "force" },
+  sprint: { depart: "explosivite", foulee: "explosivite", arrivee: "explosivite" },
+  savate: { fouette: "explosivite", chasse: "force", enchaine: "endurance" },
+  muaythai: { genou: "explosivite", lowkick: "force", clinch: "force" },
+  mma: { superman: "explosivite", takedown: "force", sprawl: "explosivite" },
+  judo: { projection: "force", fauchage: "explosivite", garde: "force" },
+};
+const tuileSport = (sport, poste) => SPORTS_GESTES.find(x => SPORT_DU_GESTE[x.id][0] === sport && (sport !== "combat" || SPORT_DU_GESTE[x.id][1] === poste)) || null;
+const trouverGeste = (cle) => {
+  const [sid, gid] = String(cle || "").split("."), sp = SPORTS_GESTES.find(x => x.id === sid), g = sp?.gestes.find(x => x.id === gid);
+  return g ? { sp, g, cle } : null;
+};
+// Un geste déjà choisi se retire ; au-delà de deux, le nouveau remplace le deuxième. L'objectif suit la priorité.
+function basculerGeste(d, cle) {
+  const c = d.gestes || [], gestes = c.includes(cle) ? c.filter(x => x !== cle) : c.length < 2 ? [...c, cle] : [c[0], cle];
+  const [sid, gid] = (gestes[0] || "").split(".");
+  return { ...d, gestes, objectif: gestes.length ? OBJECTIF_DU_GESTE[sid][gid] : d.objectif };
+}
+const fondGeste = (ac, fort = "30") => `radial-gradient(110% 80% at 50% 35%, ${ac}${fort}, transparent 72%), #15171B`;
+
+// Priorité seule : ses 3 gains. Avec un deuxième geste : 2 pour la priorité, 1 pour le bonus
+const gainsChoisis = (un, deux) => [...un.gains.slice(0, deux ? 2 : 3).map(texte => ({ texte, geste: un })), ...(deux ? [{ texte: deux.gains.find(t => !un.gains.slice(0, 2).includes(t)), geste: deux }] : [])];
+
+// Toutes les animations d'un coup, pour choisir et pour filmer
+function GalerieSports() {
+  const toutVoir = new URLSearchParams(window.location.search).get("gestes") === "tous";
+  const tous = SPORTS_GESTES.flatMap(x => (toutVoir ? x.gestes : x.gestes.slice(0, 1)).map(g => ({ ...x, g })));
+  return (
+    <div className="galerie" style={{ position: "fixed", inset: 0, background: "#08090B", color: "#fff", overflowY: "auto", fontFamily: "'Inter',sans-serif" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "24px 14px 40px" }}>
+        <h1 style={{ margin: "0 4px 18px", fontSize: 32, fontWeight: 900, letterSpacing: "-0.035em", textTransform: "uppercase", lineHeight: 1 }}>{toutVoir ? "Tous les gestes" : "Tous les sports"}</h1>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(158px,1fr))", gap: 10 }}>
+          {tous.map(x => (
+            <div key={x.id + x.g.id} style={{ borderRadius: 24, overflow: "hidden", background: `radial-gradient(120% 80% at 50% 30%, ${x.accent}30, transparent 70%), #15171B` }}>
+              <div style={{ height: 210, padding: "14px 10px 0", boxSizing: "border-box" }}><GesteAnime geste={x.g} accent={x.accent} /></div>
+              <div style={{ padding: "10px 14px 14px", position: "relative" }}>
+                <div style={{ fontSize: 17, fontWeight: 900, letterSpacing: "-0.02em" }}>{x.e} {x.sport}</div>
+                <div style={{ fontSize: 14, color: "rgba(255,255,255,.68)", marginTop: 3 }}>{x.g.titre}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Étape 1 de l'inscription : un appui choisit le sport et passe à la suite
+function ChoixSport({ choisi, onChoisir }) {
+  return (
+    <div className="v-stagger" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, paddingBottom: 12 }}>
+      {SPORTS_GESTES.map(x => (
+        <button key={x.id} className="ge-carte" aria-pressed={choisi === x.id} onClick={() => onChoisir(x)} style={{ display: "flex", flexDirection: "column", textAlign: "left", height: 216, padding: 0, border: "none", borderRadius: 24, overflow: "hidden", cursor: "pointer", color: "#fff", fontFamily: "'Inter',sans-serif", background: fondGeste(x.accent), boxShadow: choisi === x.id ? `inset 0 0 0 2.5px ${x.accent}` : "none" }}>
+          <span style={{ flex: 1, minHeight: 0, width: "100%", boxSizing: "border-box", display: "block", padding: "14px 10px 0" }}><GesteAnime geste={x.gestes[0]} accent={x.accent} /></span>
+          <span style={{ display: "block", padding: "8px 14px 14px", fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{x.e} {x.sport}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Étape 2 : un geste en priorité, un deuxième en bonus
+function ChoixGeste({ sp, choix, onToucher }) {
+  const ac = sp.accent;
+  return (
+    <div className="v-stagger" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {sp.gestes.map(g => {
+        const cle = `${sp.id}.${g.id}`, rang = choix.indexOf(cle);
+        return (
+          <button key={g.id} className="ge-carte" aria-pressed={rang >= 0} onClick={() => onToucher(cle)} style={{ height: 136, display: "flex", alignItems: "center", gap: 8, textAlign: "left", padding: "10px 14px 10px 8px", border: "none", borderRadius: 24, cursor: "pointer", color: "#fff", fontFamily: "'Inter',sans-serif", background: `radial-gradient(70% 110% at 25% 40%, ${ac}${rang >= 0 ? "55" : "26"}, transparent 75%), #15171B`, boxShadow: rang >= 0 ? `inset 0 0 0 2.5px ${rang ? "#fff" : ac}` : "none" }}>
+            <span style={{ width: 132, height: "100%", flexShrink: 0, overflow: "hidden" }}><GesteAnime geste={g} accent={ac} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 20, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1 }}>{g.titre}</span>
+              {rang >= 0 && <span key={rang} className="ge-badge" style={{ display: "inline-block", marginTop: 8, padding: "5px 11px", borderRadius: 999, fontSize: 13, fontWeight: 800, background: rang ? "#fff" : ac, color: "#08090B" }}>{rang ? "+ En bonus" : "1 · Priorité"}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Sous les gestes : comment le travail se partage
+function PartageGestes({ choix }) {
+  const [un, deux] = choix.map(trouverGeste), ac = un?.sp.accent;
+  const part = { minWidth: 0, borderRadius: 10, color: "#08090B", fontFamily: "'Inter',sans-serif", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden" };
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <p aria-live="polite" style={{ fontFamily: "'Inter',sans-serif", fontSize: 14, fontWeight: 600, color: DS.colors.textSec, textAlign: "center", margin: "0 0 10px" }}>{!un ? "Touche d'abord ta priorité" : !deux ? "Ajoute un deuxième geste, ou continue" : "Ton programme se partage"}</p>
+      <div style={{ display: "flex", gap: deux ? 4 : 0, height: 30 }} aria-hidden={!un}>
+        <span className="ge-part" style={{ ...part, flex: `${deux ? 70 : 100} 1 0`, background: un ? ac : DS.colors.surfaceHigh }}>{un && `${deux ? 70 : 100} % ${un.g.court}`}</span>
+        {un && <span className="ge-part" style={{ ...part, flex: `${deux ? 30 : 0.001} 1 0`, background: DS.colors.isDark ? "#fff" : "#15171B", color: DS.colors.isDark ? "#08090B" : "#fff" }}>{deux && `30 % ${deux.g.court}`}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Étape 3 : ce que le programme construit. Pas de nom d'exercice ici : c'est l'IA qui les choisit.
+function ApercuGeste({ choix }) {
+  const [un, deux] = choix.map(trouverGeste), { sp } = un, ac = sp.accent;
+  return (
+    <div>
+      <div className="ge-hero" style={{ borderRadius: 26, overflow: "hidden", background: fondGeste(ac, "45"), color: "#fff", padding: "14px 14px 18px", marginBottom: 16 }}>
+        <div style={{ height: "min(27vh, 230px)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div style={{ height: "100%", flex: deux ? "0 0 64%" : 1 }}><GesteAnime geste={un.g} accent={ac} /></div>
+          {deux && <div style={{ height: "58%", flex: "0 0 36%", opacity: 0.85 }}><GesteAnime geste={deux.g} accent={ac} /></div>}
+        </div>
+        <h1 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 800, letterSpacing: "-0.03em", lineHeight: 1.05, fontSize: 28, textAlign: "center", margin: "12px 0 0" }}>{un.g.titre}</h1>
+        {deux && <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 15, fontWeight: 700, textAlign: "center", margin: "6px 0 0" }}>+ {deux.g.titre[0].toLowerCase() + deux.g.titre.slice(1)}</p>}
+      </div>
+      <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 18, fontWeight: 800, letterSpacing: "-0.02em", color: DS.colors.textPrimary, margin: "0 4px 10px" }}>Ce que ton programme construit</p>
+      <div style={{ background: DS.colors.surface, boxShadow: DS.shadow.card, borderRadius: 24, padding: "4px 16px", marginBottom: 8, fontFamily: "'Inter',sans-serif" }}>
+        {gainsChoisis(un.g, deux?.g).map((x, i) => (
+          <div key={x.texte} className="ge-in" style={{ display: "flex", alignItems: "center", gap: 14, padding: "15px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none", animationDelay: `${350 + i * 250}ms` }}>
+            <span aria-hidden="true" style={{ width: 30, height: 30, flexShrink: 0, borderRadius: "50%", background: ac, color: "#08090B", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12.5L10 17.5L19 7.5" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+            <p style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.01em", color: DS.colors.textPrimary, margin: 0 }}>{x.texte}</p>
+            {deux && <p style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, margin: 0, color: x.geste === un.g ? accentLisible(ac) : DS.colors.textSec }}>{x.geste.court}</p>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Tableau de bord : le geste que le programme construit
+function GesteCard({ gestes }) {
+  const [un, deux] = (gestes || []).map(trouverGeste);
+  if (!un) return null;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 6, height: 116, marginBottom: 16, padding: "8px 18px 8px 8px", boxSizing: "border-box", borderRadius: 26, overflow: "hidden", color: "#fff", fontFamily: "'Inter',sans-serif", background: `radial-gradient(70% 110% at 22% 45%, ${un.sp.accent}48, transparent 75%), #15171B` }}>
+      <div style={{ width: 112, height: "100%", flexShrink: 0 }}><GesteAnime geste={un.g} accent={un.sp.accent} /></div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontSize: 13, fontWeight: 700, color: un.sp.accent, margin: 0 }}>Ton programme construit</p>
+        <p style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.1, margin: "4px 0 0" }}>{un.g.titre}</p>
+        {deux && <p style={{ fontSize: 13, fontWeight: 600, color: "rgba(255,255,255,.72)", margin: "5px 0 0" }}>+ {deux.g.titre[0].toLowerCase() + deux.g.titre.slice(1)}</p>}
+      </div>
+    </div>
+  );
+}
+
 // ── Les 4 temps : objectif, date, construction, plan ──
 // Durées de la construction du plan, en ms
 const PLAN_DEBUT = 250, PLAN_REMPLISSAGE = 2300, PLAN_JOUR_J = PLAN_DEBUT + PLAN_REMPLISSAGE + 200, PLAN_FIN = PLAN_JOUR_J + 1500;
@@ -5997,7 +6809,7 @@ function DepannageSheet({ sport, progData, user, onClose, onSeance }) {
     try {
       const meta = user?.user_metadata?.onboarding || {};
       const seance = await genererDepannage({
-        sport, poste: progData?.poste, niveau: progData?.niveau || meta.niveau, objectif: progData?.objectif || meta.objectif, douleurs: progData?.douleurs,
+        sport, poste: progData?.poste, gestes: progData?.gestes, niveau: progData?.niveau || meta.niveau, objectif: progData?.objectif || meta.objectif, douleurs: progData?.douleurs,
         poids: meta.poids, age: meta.age, taille: meta.taille,
         materiel: materiel.filter(x => x !== "rien"), chargeMaison: progData?.chargeMaison, duree, type: type === "auto" ? null : type,
       });
@@ -7045,6 +7857,12 @@ export default function VoltraApp() {
       @keyframes vMarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
       @keyframes vProgress { from { transform: translateX(-100%); } to { transform: translateX(0); } }
       @keyframes vShine { 0% { transform: translateX(-120%) skewX(-20deg); } 25%, 100% { transform: translateX(260%) skewX(-20deg); } }
+      .ge-carte { transition: transform 160ms var(--ease-out), box-shadow 180ms ease; } .ge-carte:active { transform: scale(.97); }
+      .ge-part { transition: flex-grow 420ms var(--ease-out); }
+      .ge-in { animation: vFadeUp 420ms var(--ease-out) backwards; }
+      .ge-hero { animation: geHero 420ms var(--ease-out) backwards; } .ge-badge { animation: geHero 260ms var(--ease-out) backwards; }
+      @keyframes geHero { from { opacity: 0; transform: scale(.9); } }
+      @media (prefers-reduced-motion: reduce) { .ge-in, .ge-hero, .ge-badge { animation: none; } .ge-part, .ge-carte { transition: none; } }
       .v-stagger > * { animation: vFadeUp 300ms var(--ease-out) backwards; }
       ${Array.from({ length: 12 }, (_, i) => `.v-stagger > *:nth-child(${i + 1}) { animation-delay: ${(i * 0.04).toFixed(2)}s; }`).join("\n      ")}
       .v-up { animation: vFadeUp 320ms var(--ease-out) backwards; }
@@ -7247,6 +8065,8 @@ export default function VoltraApp() {
       .then(({ count }) => { if (count) setSeancesCount(count); });
   }, [screen, user]);
 
+  // Page de Waner pour filmer les gestes, comme ?carrousel
+  if (new URLSearchParams(window.location.search).has("gestes")) return <GalerieSports />;
   if (screen === "welcome") return <div key={appTheme}><WelcomeScreen onStart={() => { suivre("signup_started"); setScreen("onboarding"); }} onLogin={() => setScreen("auth")} /></div>;
   if (screen === "splash") return <SplashScreen onDone={() => setSplashDone(true)} />;
   if (screen === "payment-success") return <PaymentSuccessScreen
@@ -7423,6 +8243,7 @@ if (screen === "pricing") return <PricingScreen key={appTheme} provenance={apres
                   chargeMaison: prog.data_json?.chargeMaison ?? reponses.chargeMaison,
                   douleurs: prog.data_json?.douleurs || reponses.douleurs,
                   poste: prog.data_json?.poste || reponses.poste,
+                  gestes: prog.data_json?.gestes ?? reponses.gestes,
                   poids: profilPhysique?.poids ?? reponses.poids,
                   age: profilPhysique?.age ?? reponses.age,
                   taille: profilPhysique?.taille ?? reponses.taille,

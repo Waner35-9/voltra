@@ -10,6 +10,7 @@
 - **Âge minimum 15 ans** (5 novembre 2026), abonnement souscrit par un adulte ou un parent. Pas de notation du physique par photo, à cause des mineurs.
 - **Machines : des dessins, pas de photos ni de tutoriel**, car les salles ont déjà leurs explications. Les mouvements libres gardent le bonhomme animé.
 - **Pas de 3D pour le MVP** (essai Blender abandonné ; vidéos de test non versionnées dans `docs/videos-test/`).
+- **« Choisis ton geste »** (décembre 2026) : on choisit un geste de son sport plutôt qu'un objectif, 1 priorité + 1 bonus. Gestes dessinés et animés dans le code, pas d'images IA.
 - **Le plan va jusqu'à la date de l'objectif**, pas un nombre fixe de semaines.
 - **Viralité (saut filmé, carte d'athlète, défi d'équipe) : mise de côté** jusqu'après le lancement. Pistes dans l'historique.
 - **Le carrousel TikTok sert aux publicités de Waner**, pas aux utilisateurs.
