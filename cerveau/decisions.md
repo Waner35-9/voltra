@@ -3,7 +3,7 @@
 À ne pas rediscuter sauf si Waner le demande.
 
 - **Coach gratuit limité** (12 novembre 2026, choix de Waner) : sans abonnement, 2 messages par séance guidée et 2 par jour avec Ace sur l'accueil, puis Ace propose l'offre payante. Abonnés : pas de plafond.
-- **Offre « 1re séance offerte »** (8 décembre 2026) : plus d'essai avec carte. On teste une séance sans carte, puis on paie, avec la garantie 14 jours. Choix de Waner plutôt qu'une semaine offerte.
+- **Parcours et prix du 17 décembre 2026** (choix de Waner, remplace « 1re séance offerte ») : un seul effet « wow » (ta date → ton programme prêt ce jour-là), questionnaire long qui commence par la douleur, compte demandé à la fin, page d'abonnement bloquante, 9,99 €/mois ou 59,99 €/an avec 3 jours d'essai, offre de rattrapage à la fermeture.
 - **Le paiement reste sur la page Stripe** pour l'instant (6 novembre 2026). Possible plus tard : le formulaire Stripe intégré à une page de l'app, avec la clé publique `pk_live`.
 - **Pas de case de rétractation** dans le parcours d'achat : à la place, remboursement intégral et arrêt immédiat sur demande pendant 14 jours après la souscription.
 - **Pas de relecture par un juriste** pour le lancement : choix de Waner, le 5 novembre 2026.

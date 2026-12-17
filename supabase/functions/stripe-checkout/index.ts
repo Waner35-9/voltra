@@ -16,17 +16,33 @@ const TEST: Record<string, string> = {
 };
 
 const LIVE: Record<string, string> = {
-  monthly: "price_1UY4vx8P7FaKivctS2lES6I0",
-  annual: "price_1UY4vE8P7FaKivcttzImHDEx",
+  monthly: "COLLE_ICI_LE_PRIX_MENSUEL_9_99",
+  annual: "COLLE_ICI_LE_PRIX_ANNUEL_59_99",
 };
 
-// Plus d'essai avec carte depuis le 8 décembre 2026 : la 1re séance est offerte dans l'app, sans carte,
-// puis on paie dès la souscription. Les essais déjà en cours continuent normalement chez Stripe.
+// Depuis le 17 décembre 2026 : essai de 3 jours sur l'annuel uniquement, une seule fois par adresse e-mail
+const JOURS_ESSAI = 3;
 
-// Réduction de bienvenue : annuel uniquement, sur la 1re facture (la 1re année).
-const COUPONS: Record<string, string> = {
-  annual: "WELCOME25_ESSAI",
-};
+// Offre de rattrapage, proposée quand on ferme la page d'abonnement : -20 € sur la 1re année, avec l'essai.
+// Coupon valable 1 mois à partir de l'inscription : il tombe sur le 1er vrai paiement (fin d'essai), pas sur le renouvellement.
+const COUPON_RATTRAPAGE = "RATTRAPAGE20";
+
+async function lireStripe(path: string, stripeKey: string) {
+  const res = await fetch(`https://api.stripe.com/v1${path}`, { headers: { "Authorization": `Bearer ${stripeKey}` } });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || "Erreur Stripe");
+  return data;
+}
+
+// Un abonnement passé, même résilié ou rétracté, compte : Stripe garde l'historique après la suppression du compte Voltra
+async function aDejaEteAbonne(email: string, stripeKey: string) {
+  const clients = await lireStripe(`/customers?email=${encodeURIComponent(email)}&limit=100`, stripeKey);
+  for (const client of clients.data || []) {
+    const abonnements = await lireStripe(`/subscriptions?customer=${client.id}&status=all&limit=1`, stripeKey);
+    if (abonnements.data?.length) return true;
+  }
+  return false;
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -41,7 +57,7 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user?.email) return json({ error: "Non autorisé" }, 401);
 
-    const { action, plan, success_url, cancel_url } = await req.json();
+    const { action, plan, offre, success_url, cancel_url } = await req.json();
 
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY")!;
     const isLive = stripeKey.startsWith("sk_live") || stripeKey.startsWith("rk_live");
@@ -50,15 +66,18 @@ serve(async (req) => {
     const priceId = PRICE_IDS[plan];
     if (action !== "eligibilite" && (!priceId || priceId.includes("COLLE_ICI"))) throw new Error(`Plan invalide: ${plan}`);
 
-    // Les anciennes versions de l'app demandent encore l'éligibilité : toujours « pas d'essai »
-    if (action === "eligibilite") return json({ essai: false });
+    const nouveau = !(await aDejaEteAbonne(user.email, stripeKey));
+    // « essai » reste faux pour les anciennes versions de l'app en cache, qui annonceraient 7 jours
+    if (action === "eligibilite") return json({ essai: false, essaiAnnuel: nouveau });
+    const essai = nouveau && plan === "annual";
+    const rattrapage = essai && offre === "rattrapage";
 
     const params = new URLSearchParams();
     params.append("mode", "subscription");
     params.append("payment_method_types[]", "card");
     params.append("line_items[0][price]", priceId);
     params.append("line_items[0][quantity]", "1");
-    params.append("success_url", `${success_url}?paid=true&plan=${plan}&essai=0&session_id={CHECKOUT_SESSION_ID}`);
+    params.append("success_url", `${success_url}?paid=true&plan=${plan}&essai=${essai ? 1 : 0}&session_id={CHECKOUT_SESSION_ID}`);
     params.append("cancel_url", cancel_url);
     params.append("locale", "fr");
     params.append("customer_email", user.email);
@@ -67,7 +86,8 @@ serve(async (req) => {
     params.append("metadata[plan]", plan);
     params.append("subscription_data[metadata][user_id]", user.id);
     params.append("subscription_data[metadata][plan]", plan);
-    if (COUPONS[plan]) params.append("discounts[0][coupon]", COUPONS[plan]);
+    if (essai) params.append("subscription_data[trial_period_days]", String(JOURS_ESSAI));
+    if (rattrapage) params.append("discounts[0][coupon]", COUPON_RATTRAPAGE);
 
     // Page Stripe aux couleurs de l'app (fond sombre, bouton vert) et phrase rassurante sous le bouton.
     // Si Stripe refuse cet habillage, on ouvre la page normale : le paiement ne doit jamais être bloqué par le décor.
@@ -79,8 +99,9 @@ serve(async (req) => {
     habillage.append("branding_settings[font_family]", "inter");
     habillage.append("branding_settings[icon][type]", "url");
     habillage.append("branding_settings[icon][url]", "https://www.voltra-app.fr/icons/icon-512.png");
-    habillage.append("custom_text[submit][message]",
-      "Sans engagement : tu peux résilier en 2 clics depuis ton profil. Satisfait ou remboursé pendant 14 jours, sans justification.");
+    habillage.append("custom_text[submit][message]", essai
+      ? `Rien n'est prélevé aujourd'hui. Premier paiement dans ${JOURS_ESSAI} jours, sauf si tu annules avant, en 2 clics depuis ton profil.`
+      : "Sans engagement : tu peux résilier en 2 clics depuis ton profil. Satisfait ou remboursé pendant 14 jours, sans justification.");
 
     const creerSession = (corps: string) => fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",

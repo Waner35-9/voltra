@@ -67,9 +67,9 @@ async function paiementsAbandonnes(cleStripe: string, maintenant: number) {
 function contenuEssai(prenom: string, essai: boolean, lienStop: string) {
   const salut = prenom ? `Salut ${echapper(prenom)},` : "Salut,";
   const sujet = essai ? "Ton essai gratuit t'attend" : "Ton abonnement Voltra t'attend";
-  const sousTitre = essai ? "7 jours offerts · 0 € aujourd'hui" : "Sans engagement · satisfait ou remboursé 14 jours";
+  const sousTitre = essai ? "3 jours offerts · 0 € aujourd'hui" : "Sans engagement · satisfait ou remboursé 14 jours";
   const paragraphes = essai
-    ? ["Ton programme est prêt, il ne manquait qu'une étape pour lancer tes 7 jours d'essai gratuit.", "Rien n'est prélevé pendant l'essai, on te prévient par e-mail avant le premier paiement, et tu peux annuler en 2 clics depuis ton profil."]
+    ? ["Ton plan est prêt, il ne manquait qu'une étape pour lancer tes 3 jours d'essai gratuit.", "Rien n'est prélevé pendant l'essai, et tu peux annuler en 2 clics depuis ton profil avant le premier paiement."]
     : ["Ton plan est prêt, il ne manquait qu'une étape pour débloquer la suite de tes séances.", "Pas convaincu après l'avoir testé ? Tu es remboursé en entier pendant 14 jours, sans justification, depuis ton profil."];
   const bouton = essai ? "Lancer mon essai gratuit" : "Débloquer mon plan";
   // E-mail en tableaux et styles en ligne : c'est ce que Gmail, Outlook et Mail affichent le mieux
@@ -178,7 +178,7 @@ serve(async (req) => {
         const { data: { user } } = await supabase.auth.admin.getUserById(userId);
         if (!user?.email) continue;
         const cible = user.user_metadata?.cible;
-        const joursAvant = cible?.date ? Math.round((new Date(`${cible.date}T12:00:00Z`).getTime() - new Date(`${iso}T12:00:00Z`).getTime()) / JOUR_MS) : null;
+        const joursAvant = cible?.date && !cible.open ? Math.round((new Date(`${cible.date}T12:00:00Z`).getTime() - new Date(`${iso}T12:00:00Z`).getTime()) / JOUR_MS) : null;
         const prenom = String(user.user_metadata?.name || "").split(" ")[0];
         const lienStop = `${SITE}/?rappels=stop&t=${userId}.${await signer(userId)}`;
         const type = aRelancer ? "relance" : "matin";

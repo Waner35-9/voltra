@@ -720,10 +720,13 @@ const OBJECTIFS_PAR_SPORT = {
   ],
 };
 const OBJECTIFS = [];
-const NIVEAUX = ["Debutant", "Intermediaire", "Avance"];
+// id envoyé au serveur (sans accent) → texte affiché
+const NIVEAUX = { debutant: "Débutant", intermediaire: "Intermédiaire", avance: "Avancé" };
+// Prix affichés : les mêmes que dans la fonction stripe-checkout, à changer ensemble
+const JOURS_ESSAI = 3;
 const PLANS = [
-  { id: "annual", label: "Annuel", price: 74.99, displayPrice: "6,25 €", unit: "/ mois", priceDetail: "56,24 € la 1ère année (−25 %), puis 74,99 €/an", savings: "−58 %", badge: "LE PLUS POPULAIRE" },
-  { id: "monthly", label: "Mensuel", price: 14.99, displayPrice: "14,99 €", unit: "/ mois", priceDetail: "14,99 €/mois, sans engagement", savings: null, badge: null },
+  { id: "annual", label: "Annuel", displayPrice: "59,99 €", unit: "/ an", priceDetail: "soit 5 € par mois", savings: "−50 %" },
+  { id: "monthly", label: "Mensuel", displayPrice: "9,99 €", unit: "/ mois", priceDetail: "sans engagement", savings: null },
 ];
 
 // ─────────────────────────────────────────────
@@ -1735,12 +1738,12 @@ function PaymentSuccessScreen({ plan, essai, onContinue }) {
 
         {/* Texte */}
         <div style={{ opacity: phase >= 2 ? 1 : 0, transform: phase >= 2 ? "translateY(0)" : "translateY(12px)", transition: "opacity 300ms var(--ease-out), transform 300ms var(--ease-out)" }}>
-          <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible("#9BE84F"), fontWeight: 800, letterSpacing: "0.06em", marginBottom: 14 }}>PAIEMENT CONFIRMÉ</p>
+          <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible("#9BE84F"), fontWeight: 800, letterSpacing: "0.06em", marginBottom: 14 }}>{essai ? "ESSAI ACTIVÉ" : "PAIEMENT CONFIRMÉ"}</p>
           <h1 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 900, fontSize: 36, color: DS.colors.textPrimary, lineHeight: 1, marginBottom: 12, letterSpacing: "-0.03em" }}>
             BIENVENUE DANS<br />L'ÉQUIPE PRO ⚡
           </h1>
           <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 14, color: DS.colors.textSec, marginBottom: 8, lineHeight: 1.6 }}>
-            {essai ? "Essai de 7 jours lancé" : "Abonnement activé"} sur le plan <strong style={{ color: DS.colors.textPrimary }}>{planLabel}</strong>. Ton programme personnalisé est en cours de génération.
+            {essai ? `Essai de ${JOURS_ESSAI} jours lancé` : "Abonnement activé"} sur le plan <strong style={{ color: DS.colors.textPrimary }}>{planLabel}</strong>. Ton programme personnalisé est en cours de génération.
           </p>
 
           {/* Features débloquées */}
@@ -2005,88 +2008,48 @@ function CycleCompleteScreen({ programme, sport, cycleLoading, onContinue, onTes
 }
 
 function WelcomeScreen({ onStart, onLogin }) {
-  const [featureIdx, setFeatureIdx] = useState(0);
-  const accentTexte = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
-
-  const features = [
-    { emoji: "🎯", title: "Programme 100% personnalisé", desc: "L'IA crée ton programme selon ton sport, ton poste, ton niveau et tes objectifs." },
-    { emoji: "📈", title: "Progression automatique", desc: "Tes charges augmentent intelligemment chaque semaine pour maximiser tes gains." },
-    { emoji: "🤖", title: "Ace, ton coach IA", desc: "Il t'accompagne pendant chaque séance, adapte les charges et te motive." },
-    { emoji: "🏆", title: "Suis tes records", desc: "Visualise ta progression semaine après semaine et bats tes limites." },
-  ];
-
-  // Carrousel automatique, façon « stories »
-  useEffect(() => {
-    const t = setTimeout(() => setFeatureIdx(i => (i + 1) % features.length), 3200);
-    return () => clearTimeout(t);
-  }, [featureIdx]);
-
-  const sports = ["🏀 Basketball", "⚽ Football", "🎾 Tennis", "🏉 Rugby", "🏊 Natation", "🏃 Sprint", "🥊 Combat"];
-  const f = features[featureIdx];
-
+  const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
+  const semaines = 6, date = isoDans(semaines * 7);
+  const cases = phasesObjectif(semaines).flatMap(p => Array(p.w).fill(p.c));
   return (
-    <div style={{ minHeight: "100dvh", background: DS.colors.bg, position: "relative", isolation: "isolate", overflowX: "clip", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ minHeight: "100dvh", background: DS.colors.bg, color: DS.colors.textPrimary, position: "relative", isolation: "isolate", overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "'Inter',sans-serif" }}>
       <Bloom echelle={0.8} />
-      <div style={{ position: "absolute", top: -160, right: -120, width: 380, height: 380, borderRadius: "50%", background: `radial-gradient(circle, ${DS.colors.primaryGlow}, transparent 70%)`, pointerEvents: "none" }} />
-
-      <div className="v-stagger" style={{ flex: 1, padding: `${hautSur(56)} 24px 0`, position: "relative", zIndex: 1 }}>
-        {/* Logo */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 36 }}>
+      <div className="v-stagger" style={{ flex: 1, padding: `${hautSur(48)} 24px 0` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 30 }}>
           <LogoVoltra taille={36} />
-          <span style={{ fontFamily: "'Inter',sans-serif", fontWeight: 900, fontSize: 18, letterSpacing: "0.04em", color: DS.colors.textPrimary }}>VOLTRA</span>
+          <span style={{ fontWeight: 900, fontSize: 18, letterSpacing: "0.04em" }}>VOLTRA</span>
         </div>
-
-        {/* Titre */}
-        <h1 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 900, fontSize: 40, lineHeight: 1, letterSpacing: "-0.03em", textTransform: "uppercase", color: DS.colors.textPrimary, marginBottom: 14 }}>
-          Ta prépa<br />physique<br /><span style={{ color: accentTexte }}>sur mesure</span>
+        <h1 style={{ fontWeight: 900, fontSize: 38, lineHeight: 1.02, letterSpacing: "-0.03em", marginBottom: 14 }}>
+          Tu t'entraînes dur. Mais seras‑tu <span style={{ color: ac }}>prêt le jour J ?</span>
         </h1>
-        <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 15, lineHeight: 1.5, color: DS.colors.textSec, marginBottom: 28, maxWidth: 320 }}>
-          Un programme créé par l'IA pour ton sport, et un coach qui t'accompagne à chaque séance.
+        <p style={{ fontSize: 16, lineHeight: 1.45, color: DS.colors.textSec, marginBottom: 26 }}>
+          Un match chaque week-end, un combat, une course, une détection : Voltra construit ton programme autour de ta date.
         </p>
+
+        {/* Le moment fort, montré tout de suite : la date, et chaque semaine qui y mène */}
+        <div style={{ background: "#15171B", color: "#fff", borderRadius: 26, padding: 20, marginBottom: 20 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+            <p style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-0.02em" }}>{dateLongue(date)}</p>
+            <p style={{ fontSize: 22, fontWeight: 900, color: "#9BE84F", fontVariantNumeric: "tabular-nums" }}>J-{semaines * 7}</p>
+          </div>
+          <div className="v-plan-grille" style={{ gridTemplateColumns: `repeat(${semaines}, 1fr)`, "--impact": "1700ms", marginTop: 16 }}>
+            {cases.map((c, k) => <div key={k} className="v-plan-case" style={{ background: "rgba(255,255,255,.1)" }}><i style={{ background: c, animationDelay: `${500 + k * 190}ms` }} /></div>)}
+            <div className="v-plan-case jour-j" style={{ "--orange": "#FFB25C", "--impact": "1700ms" }}><b /><span>Jour J : tu es prêt</span></div>
+          </div>
+          <p style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginTop: 14 }}>Exemple sur {semaines} semaines</p>
+        </div>
 
         {/* Le code d'invitation n'existe que dans ce navigateur : le compte d'abord, l'installation ensuite */}
         {!lireInvitation() && <InstallPrompt variante="accueil" ds={DS} />}
-
-        {/* Carte fonctionnalité, qui défile toute seule */}
-        <div style={{ background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, borderRadius: 24, padding: "18px 20px 20px", boxShadow: DS.shadow.card }}>
-          <div style={{ display: "flex", gap: 6, marginBottom: 18 }}>
-            {features.map((_, i) => (
-              <div key={i} onClick={() => setFeatureIdx(i)} style={{ flex: 1, height: 4, borderRadius: 2, background: DS.colors.surfaceHigh, overflow: "hidden", cursor: "pointer" }}>
-                <div key={featureIdx} style={{ height: "100%", borderRadius: 2, background: DS.colors.primary, width: i < featureIdx ? "100%" : "0%", animation: i === featureIdx ? "vProgress 3.2s linear forwards" : "none" }} />
-              </div>
-            ))}
-          </div>
-          <div key={featureIdx} className="v-up" style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-            <div className="v-float" style={{ width: 52, height: 52, flexShrink: 0, borderRadius: 16, background: DS.colors.primarySoft, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>{f.emoji}</div>
-            <div>
-              <p style={{ fontFamily: "'Inter',sans-serif", fontWeight: 800, fontSize: 17, color: DS.colors.textPrimary, marginBottom: 4 }}>{f.title}</p>
-              <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 13, lineHeight: 1.5, color: DS.colors.textSec }}>{f.desc}</p>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Bandeau des sports qui défile */}
-      <div style={{ overflow: "hidden", margin: "28px 0 20px", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)", maskImage: "linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent)" }}>
-        <div style={{ display: "flex", gap: 8, width: "max-content", animation: "vMarquee 22s linear infinite" }}>
-          {[...sports, ...sports].map((sp, i) => (
-            <span key={i} style={{ whiteSpace: "nowrap", background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, borderRadius: DS.radius.full, padding: "8px 14px", fontFamily: "'Inter',sans-serif", fontWeight: 600, fontSize: 13, color: DS.colors.textPrimary }}>{sp}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* Bouton */}
-      <div className="v-up" style={{ padding: "0 24px 40px", position: "relative", zIndex: 1, animationDelay: "0.35s" }}>
-        <PrimaryButton onClick={onStart} style={{ height: 58 }}>
-          <span className="v-shine" style={{ position: "absolute", inset: 0, borderRadius: DS.radius.full }} />
-          Construire mon programme
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </PrimaryButton>
-        <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 12, color: DS.colors.textSec, textAlign: "center", marginTop: 12 }}>
-          {lireInvitation() ? "🎁 Tu es invité : accès offert, sans carte bancaire" : "2 minutes · 1re séance offerte, sans carte"}
+      <div className="v-up" style={{ padding: "12px 24px calc(28px + env(safe-area-inset-bottom, 0px))", animationDelay: "0.35s" }}>
+        <PrimaryButton onClick={onStart} style={{ height: 58 }}>Construire mon programme</PrimaryButton>
+        <p style={{ fontSize: 13, color: DS.colors.textSec, textAlign: "center", marginTop: 12 }}>
+          {lireInvitation() ? "🎁 Tu es invité : accès offert, sans carte bancaire" : "2 minutes, sans créer de compte"}
         </p>
-        <button onClick={onLogin} style={{ width: "100%", height: 52, marginTop: 16, borderRadius: DS.radius.full, background: "transparent", border: `1.5px solid ${DS.colors.border}`, color: DS.colors.textPrimary, fontFamily: "'Inter',sans-serif", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
-          Se connecter
+        <button onClick={onLogin} style={{ width: "100%", height: 48, marginTop: 10, background: "none", border: "none", color: DS.colors.textPrimary, fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
+          J'ai déjà un compte
         </button>
       </div>
     </div>
@@ -2136,7 +2099,7 @@ function SplashScreen({ onDone }) {
 // DOCUMENTS LEGAUX
 // ─────────────────────────────────────────────
 const LEGAL_EMAIL = "contact.voltra1@gmail.com";
-const LEGAL_DATE = "8 décembre 2026";
+const LEGAL_DATE = "17 décembre 2026";
 // À compléter par Erwan : affichés automatiquement dès qu'ils sont renseignés
 const LEGAL_SIRET = "";
 const LEGAL_STATUT = "";
@@ -2149,7 +2112,7 @@ const LEGAL_DOCS = {
       ["1. Objet", "Voltra est une application web de préparation physique qui génère des programmes d'entraînement personnalisés grâce à l'intelligence artificielle, et propose un coach virtuel (Ace). Les présentes conditions encadrent l'utilisation de l'application et la vente des abonnements. En créant un compte, tu les acceptes."],
       ["2. Éditeur", `Voltra, édité par Erwan Mantouba, Rennes (35000), France. Contact : ${LEGAL_EMAIL}.`],
       ["3. Compte et âge", `Tu dois avoir au moins 15 ans pour créer un compte. L'abonnement doit être souscrit par une personne majeure ou par un parent. Si un mineur s'est abonné sans cet accord, son représentant légal peut écrire à ${LEGAL_EMAIL} : l'abonnement est arrêté et remboursé, et le compte supprimé sur simple demande. Tu es responsable de la confidentialité de tes identifiants et des informations que tu fournis, qui doivent être exactes.`],
-      ["4. Offres et prix", "Sans abonnement, tu peux découvrir ton plan et faire une première séance guidée gratuitement, sans carte bancaire. Voltra propose ensuite deux abonnements, mensuel et annuel. Le premier paiement est prélevé dès la souscription, puis à chaque renouvellement, jusqu'à ta résiliation. Les tarifs en vigueur sont affichés dans l'application, toutes taxes comprises, avant le paiement. Les paiements sont traités de façon sécurisée par Stripe ; Voltra n'a jamais accès à tes données bancaires."],
+      ["4. Offres et prix", "Sans abonnement, tu peux découvrir les grandes étapes de ton plan. Voltra propose deux abonnements, mensuel et annuel. L'abonnement annuel commence par un essai gratuit de 3 jours, une seule fois par personne, avec enregistrement d'un moyen de paiement : si tu ne résilies pas avant la fin de l'essai, le premier paiement est prélevé à cette date. Pour l'abonnement mensuel, ou si tu as déjà été abonné, le premier paiement est prélevé dès la souscription. L'abonnement est ensuite prélevé à chaque renouvellement, jusqu'à ta résiliation. Les tarifs en vigueur sont affichés dans l'application, toutes taxes comprises, avant le paiement. Les paiements sont traités de façon sécurisée par Stripe ; Voltra n'a jamais accès à tes données bancaires."],
       ["5. Abonnements et résiliation", `Les abonnements se renouvellent automatiquement à chaque échéance (mensuelle ou annuelle) jusqu'à résiliation. Tu peux résilier à tout moment, en quelques clics, depuis ton profil (« Gérer mon abonnement »), ou en écrivant à ${LEGAL_EMAIL} ; la résiliation prend effet à la prochaine échéance et l'accès Pro reste actif jusqu'à la fin de la période déjà payée. Une réduction de bienvenue peut s'appliquer à la première année de l'abonnement annuel uniquement, dans les conditions affichées lors de l'offre.`],
       ["6. Droit de rétractation", `Tu disposes de 14 jours à compter de ta souscription pour te rétracter, sans avoir à te justifier et sans frais.\n\nComment faire : dans ton profil, ouvre « Gérer mon abonnement », choisis « Renoncer au contrat ici », puis « Confirmer la rétractation ». Tu peux aussi nous écrire à ${LEGAL_EMAIL}, avec le modèle ci-dessous ou toute autre déclaration claire. Nous t'envoyons un accusé de réception par e-mail.\n\nEffets : ton abonnement et ton accès Pro s'arrêtent immédiatement, et nous te remboursons intégralement tous les paiements effectués, au plus tard 14 jours après ta demande, par le même moyen de paiement. Si tu étais en essai gratuit, rien n'a été prélevé : il n'y a rien à rembourser.\n\nModèle de rétractation :\nÀ l'attention de Voltra, Erwan Mantouba, Rennes (35000), France, ${LEGAL_EMAIL}.\nJe vous notifie par la présente ma rétractation du contrat portant sur l'abonnement Voltra Pro.\nSouscrit le : ...\nNom et e-mail du compte : ...\nDate : ...`],
       ["7. Santé et sécurité — important", "Voltra fournit des conseils sportifs généraux et ne remplace en aucun cas un avis médical. Avant de commencer un programme, consulte un médecin, surtout en cas de blessure, de douleur, de pathologie, de grossesse ou de reprise après une longue pause. Les programmes et les réponses du coach IA sont générés automatiquement : ils peuvent comporter des erreurs et doivent être adaptés à ta condition. Tu t'entraînes sous ta seule responsabilité et tu arrêtes immédiatement en cas de douleur ou de malaise. Dans la mesure permise par la loi, Voltra ne peut être tenu responsable des blessures liées à une mauvaise utilisation du service."],
@@ -2241,13 +2204,53 @@ function avecDelai(appel) {
   return Promise.race([reponse, new Promise(ok => setTimeout(() => ok(sansReseau), 25000))]);
 }
 
+// Connexion Google ou Apple : la page se recharge, les réponses du questionnaire attendent sur l'appareil
+const CLE_ONBOARDING_ATTENTE = "voltra_onboarding_attente";
+const reprendreAttente = () => {
+  const attente = lireLocal(CLE_ONBOARDING_ATTENTE);
+  try { localStorage.removeItem(CLE_ONBOARDING_ATTENTE); } catch {}
+  return attente && Date.now() - attente.le < 30 * 60000 ? attente : null;
+};
+
+// Les boutons n'apparaissent que si la connexion est activée dans Supabase (Authentication > Providers)
+function ConnexionRapide({ onboardingData, onErreur, onLegal }) {
+  const [actifs, setActifs] = useState([]);
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY } })
+      .then(res => res.json())
+      .then(d => setActifs(["google", "apple"].filter(f => d.external?.[f])))
+      .catch(() => {});
+  }, []);
+  if (!actifs.length) return null;
+  const ouvrir = async (provider) => {
+    ecrireLocal(CLE_ONBOARDING_ATTENTE, { le: Date.now(), onboarding: onboardingData || null });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/` } });
+    if (error) { reprendreAttente(); onErreur("Connexion impossible pour l'instant. Utilise ton e-mail."); }
+  };
+  const lien = { color: DS.colors.textPrimary, fontWeight: 700, textDecoration: "underline", cursor: "pointer" };
+  return (
+    <div style={{ marginBottom: 22, fontFamily: "'Inter',sans-serif" }}>
+      {actifs.map(f => (
+        <button key={f} onClick={() => ouvrir(f)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", height: 56, marginBottom: 10, borderRadius: DS.radius.full, background: DS.colors.surface, border: `1.5px solid ${DS.colors.border}`, color: DS.colors.textPrimary, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+          {f === "google"
+            ? <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9.1h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 32 47 24.6z" /><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" /></svg>
+            : <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.08zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" /></svg>}
+          Continuer avec {f === "google" ? "Google" : "Apple"}
+        </button>
+      ))}
+      <p style={{ fontSize: 12, lineHeight: 1.45, color: DS.colors.textSec, textAlign: "center" }}>En continuant, tu confirmes avoir au moins 15 ans et accepter les <span onClick={() => onLegal("cgu")} style={lien}>CGU</span> et la <span onClick={() => onLegal("privacy")} style={lien}>politique de confidentialité</span>, et que tes données de santé facultatives (blessures, poids, âge) servent à personnaliser ton programme.</p>
+      <p style={{ fontSize: 13, fontWeight: 600, color: DS.colors.textSec, textAlign: "center", marginTop: 18 }}>ou avec ton e-mail</p>
+    </div>
+  );
+}
+
 function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
   const [codeEmail, setCodeEmail] = useState(() => confirmation ? null : lireCodeEmail());
   const [code, setCode] = useState("");
   const [attente, setAttente] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [showLegal, setShowLegal] = useState(null);
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(onboardingData && !confirmation ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -2485,9 +2488,9 @@ function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
       <div className="v-stagger" style={{ paddingTop: "calc(64px + env(safe-area-inset-top, 0px))", paddingBottom: 32 }}>
         <LogoVoltra taille={52} style={{ marginBottom: 24 }} />
         <h1 key={mode} className="v-up" style={{ fontFamily: "'Inter',sans-serif", fontWeight: 900, fontSize: 36, lineHeight: 1, letterSpacing: "-0.03em", textTransform: "uppercase", color: DS.colors.textPrimary, marginBottom: 10 }}>
-          {mode === "login" ? <>Content de<br /><span style={{ color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>te revoir</span></> : <>Crée ton<br /><span style={{ color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>compte</span></>}
+          {mode === "login" ? <>Content de<br /><span style={{ color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>te revoir</span></> : <>Sauvegarde<br /><span style={{ color: DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark }}>ton plan</span></>}
         </h1>
-        <p style={{ fontFamily: "'Inter',sans-serif", color: DS.colors.textSec, fontSize: 15 }}>{mode === "login" ? "Ton programme t'attend." : "30 secondes pour sauvegarder ton programme."}</p>
+        <p style={{ fontFamily: "'Inter',sans-serif", color: DS.colors.textSec, fontSize: 15 }}>{mode === "login" ? "Ton programme t'attend." : "Ton plan est gardé sur ton compte, tu le retrouves partout."}</p>
       </div>
       <div className="v-up" style={{ flex: 1, animationDelay: "0.15s" }}>
         <div style={{ position: "relative", display: "flex", background: DS.colors.surfaceHigh, borderRadius: DS.radius.full, padding: 4, marginBottom: 28 }}>
@@ -2498,6 +2501,7 @@ function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
             </button>
           ))}
         </div>
+        <ConnexionRapide onboardingData={onboardingData} onErreur={setError} onLegal={setShowLegal} />
         {mode === "signup" && <Input label="Prénom" value={name} onChange={setName} placeholder="Alex" />}
         <Input label="Email" type="email" value={email} onChange={setEmail} placeholder="alex@email.com" />
         <Input label="Mot de passe" type="password" value={password} onChange={setPassword} placeholder="Min. 6 caractères" />
@@ -2538,46 +2542,46 @@ function AuthScreen({ onAuth, onBack, confirmation, onboardingData }) {
 // ─────────────────────────────────────────────
 const POSTES_PAR_SPORT = {
   basketball: [
-    { id: "meneur", label: "Meneur", desc: "Vitesse, agilite, cardio", emoji: "⚡" },
-    { id: "ailier", label: "Ailier", desc: "Polyvalence, athletisme", emoji: "🏃" },
+    { id: "meneur", label: "Meneur", desc: "Vitesse, agilité, cardio", emoji: "⚡" },
+    { id: "ailier", label: "Ailier", desc: "Polyvalence, athlétisme", emoji: "🏃" },
     { id: "ailier_fort", label: "Ailier-fort", desc: "Force, rebonds", emoji: "💪" },
     { id: "pivot", label: "Pivot", desc: "Puissance, domination", emoji: "🏋️" },
   ],
   football: [
-    { id: "gardien", label: "Gardien", desc: "Reflexes, detente", emoji: "🧤" },
-    { id: "defenseur", label: "Defenseur", desc: "Force, duels aeriens", emoji: "🛡️" },
+    { id: "gardien", label: "Gardien", desc: "Réflexes, détente", emoji: "🧤" },
+    { id: "defenseur", label: "Défenseur", desc: "Force, duels aériens", emoji: "🛡️" },
     { id: "milieu", label: "Milieu", desc: "Endurance, polyvalence", emoji: "⚙️" },
-    { id: "attaquant", label: "Attaquant", desc: "Explosivite, vitesse", emoji: "🎯" },
+    { id: "attaquant", label: "Attaquant", desc: "Explosivité, vitesse", emoji: "🎯" },
   ],
   tennis: [
-    { id: "fond_de_court", label: "Fond de court", desc: "Endurance, regularite", emoji: "🔄" },
-    { id: "serve_volley", label: "Serveur-volleyeur", desc: "Explosivite, reflexes", emoji: "⚡" },
+    { id: "fond_de_court", label: "Fond de court", desc: "Endurance, régularité", emoji: "🔄" },
+    { id: "serve_volley", label: "Serveur-volleyeur", desc: "Explosivité, réflexes", emoji: "⚡" },
   ],
   rugby: [
     { id: "pilier", label: "Pilier / Talonneur", desc: "Force brute, puissance", emoji: "🏋️" },
-    { id: "troisieme_ligne", label: "3eme ligne", desc: "Force + endurance", emoji: "💪" },
-    { id: "demi", label: "Demi", desc: "Agilite, explosivite", emoji: "⚡" },
-    { id: "trois_quarts", label: "Trois-quarts", desc: "Vitesse, detente", emoji: "🏃" },
-    { id: "arriere", label: "Arriere", desc: "Vitesse, vision du jeu", emoji: "🎯" },
+    { id: "troisieme_ligne", label: "3e ligne", desc: "Force + endurance", emoji: "💪" },
+    { id: "demi", label: "Demi", desc: "Agilité, explosivité", emoji: "⚡" },
+    { id: "trois_quarts", label: "Trois-quarts", desc: "Vitesse, détente", emoji: "🏃" },
+    { id: "arriere", label: "Arrière", desc: "Vitesse, vision du jeu", emoji: "🎯" },
   ],
   sprint: [
-    { id: "60m", label: "60m / 100m", desc: "Acceleration pure", emoji: "💨" },
+    { id: "60m", label: "60m / 100m", desc: "Accélération pure", emoji: "💨" },
     { id: "200m", label: "200m", desc: "Puissance + vitesse", emoji: "⚡" },
     { id: "400m", label: "400m", desc: "Endurance lactique", emoji: "🔥" },
   ],
   combat: [
     { id: "mma", label: "MMA", desc: "Combat complet, polyvalence", emoji: "🥊" },
-    { id: "boxe_anglaise", label: "Boxe anglaise", desc: "Vitesse, explosivite des poings", emoji: "👊" },
-    { id: "boxe_francaise", label: "Boxe francaise", desc: "Vitesse, coordination pieds-poings", emoji: "🦵" },
-    { id: "judo", label: "Judo", desc: "Force, equilibre, explosivite", emoji: "🥋" },
-    { id: "jiu_jitsu", label: "Jiu-jitsu bresilien", desc: "Force fonctionnelle, gainage", emoji: "💪" },
-    { id: "boxe_thai", label: "Boxe thai", desc: "Puissance, endurance, genoux/coudes", emoji: "🔥" },
+    { id: "boxe_anglaise", label: "Boxe anglaise", desc: "Vitesse, explosivité des poings", emoji: "👊" },
+    { id: "boxe_francaise", label: "Boxe française", desc: "Vitesse, coordination pieds-poings", emoji: "🦵" },
+    { id: "judo", label: "Judo", desc: "Force, équilibre, explosivité", emoji: "🥋" },
+    { id: "jiu_jitsu", label: "Jiu-jitsu brésilien", desc: "Force fonctionnelle, gainage", emoji: "💪" },
+    { id: "boxe_thai", label: "Boxe thaï", desc: "Puissance, endurance, genoux/coudes", emoji: "🔥" },
   ],
 };
 
 const DOULEURS = [
   { id: "aucune", label: "Aucune douleur", emoji: "✅", exclusive: true },
-  { id: "epaule", label: "Epaule", emoji: "💪" },
+  { id: "epaule", label: "Épaule", emoji: "💪" },
   { id: "genou", label: "Genou", emoji: "🦵" },
   { id: "dos", label: "Dos / Lombaires", emoji: "🦴" },
   { id: "cheville", label: "Cheville", emoji: "🦶" },
@@ -2634,6 +2638,15 @@ function MaterielLieu({ lieu, sport, materiel = [], chargeMaison, onChange, acce
   );
 }
 
+// La douleur du sport choisi : chacun se reconnaît
+const DOULEUR_DU_SPORT = {
+  boxe: "Tu exploses au 1er round, puis tu subis ?", savate: "Tu exploses au 1er round, puis tu subis ?", muaythai: "Tu exploses au 1er round, puis tu subis ?", mma: "Tu exploses au 1er round, puis tu subis ?",
+  jjb: "Tes bras lâchent avant la fin du combat ?", judo: "Tes bras lâchent avant la fin du combat ?",
+  foot: "Plus de jambes en fin de match ?", rugby: "Plus de jambes en fin de match ?",
+  basket: "Tu sautes moins haut en fin de match ?", tennis: "Tu perds en puissance au 3e set ?",
+  natation: "Ton chrono ne bouge plus ?", sprint: "Ton chrono ne bouge plus ?",
+};
+
 function OnboardingScreen({ onComplete, onLogin }) {
   const [step, setStep] = useState(0);
   const [data, setData] = useState({
@@ -2641,24 +2654,22 @@ function OnboardingScreen({ onComplete, onLogin }) {
     douleurs: [], equipement: null, materiel: [], chargeMaison: null,
     niveau: null, frequence: 3, jours: [1, 3, 5], rythme: RYTHME_DEFAUT,
     poids: null, age: null, taille: null,
+    cibleType: "match", cibleJours: 42, cibleOuverte: false,
   });
   definirSport(data.sport);
-  const [loading, setLoading] = useState(false);
-  const [genError, setGenError] = useState(false);
   const [animIn, setAnimIn] = useState(true);
-  const [slideIndex, setSlideIndex] = useState(0);
   const [reaction, setReaction] = useState(null);
-  const [showCoachDemo, setShowCoachDemo] = useState(false);
 
   // En combat, la tuile choisie donne déjà la discipline
   const hasPoste = data.sport && data.sport !== "natation" && data.sport !== "combat";
   const tuile = tuileSport(data.sport, data.poste);
-  const stepLabels = ["Sport", "Geste", "Ton plan", ...(hasPoste ? ["Poste"] : []), "Douleurs", "Equipement", "Club", "Niveau", "Profil"];
+  const regulier = data.cibleType === "regulier";
+  const stepLabels = ["Sport", "Objectif", "Date", "Geste", "Ton plan", ...(hasPoste ? ["Poste"] : []), "Douleurs", "Equipement", "Club", "Niveau", "Profil"];
   const totalSteps = stepLabels.length;
 
   // Step mapping selon si poste existe
   const getStepContent = () => {
-    const steps = [0, 1, 8]; // sport, geste, ce que le programme construit
+    const steps = [0, 9, 10, 1, 8]; // sport, objectif, date, geste à travailler, ce que le programme construit
     if (hasPoste) steps.push(2); // poste
     steps.push(3, 4, 7, 5, 6); // douleurs, equipement, club, niveau, profil (âge, taille, poids)
     return steps[step];
@@ -2669,14 +2680,14 @@ function OnboardingScreen({ onComplete, onLogin }) {
   const PROFIL_DEFAUTS = { age: 20, taille: 175, poids: 70 };
   const etapeProfil = contentStep === 6;
 
-  const goNext = () => {
+  const goNext = (sansDate = false) => {
     // Après le club : séances conseillées et meilleurs jours, modifiables à l'étape suivante
     if (contentStep === 7) setData(d => {
       const frequence = Math.min(d.frequence, frequenceConseillee(d.rythme));
       return { ...d, frequence, jours: joursConseilles(frequence, d.rythme) };
     });
     // Génère un message de réaction personnalisé selon l'étape
-    const msg = getReactionMessage();
+    const msg = getReactionMessage(sansDate);
     if (msg) {
       setReaction(msg);
       setAnimIn(false);
@@ -2691,7 +2702,13 @@ function OnboardingScreen({ onComplete, onLogin }) {
     }
   };
 
-  const getReactionMessage = () => {
+  const getReactionMessage = (sansDate) => {
+    if (contentStep === 10 && regulier) {
+      return sansDate ? "Tu ajouteras tes matchs au fur et à mesure 📆" : `Objectif : frais chaque ${DAY_NAMES[data.rythme.match]} 🎯`;
+    }
+    if (contentStep === 10 && !sansDate) {
+      return `${Math.max(1, Math.round(data.cibleJours / 7))} semaines pour être prêt le ${dateLongue(isoDans(data.cibleJours))} 🎯`;
+    }
     if (contentStep === 2) {
       return `Parfait, on cible les qualités clés de ton poste 🎯`;
     }
@@ -2711,26 +2728,10 @@ function OnboardingScreen({ onComplete, onLogin }) {
     return null;
   };
 
-  const handleFinish = () => {
-    setLoading(true);
-    setGenError(false);
-    setSlideIndex(0);
-    const timeout = setTimeout(() => {
-      setGenError(true);
-    }, 20000);
-    // La génération est lancée une seule fois par l'App (startGeneration)
-    onComplete(data, null);
-  };
-
-  const retryGeneration = () => {
-    setGenError(false);
-    handleFinish();
-  };
-
-  const skipGeneration = () => {
-    setLoading(false);
-    setGenError(false);
-    onComplete(data, null);
+  // La date choisie devient l'objectif du plan. La génération est lancée une seule fois par l'App.
+  const terminer = (reponses) => {
+    const { cibleType, cibleJours, cibleOuverte, ...reste } = reponses;
+    onComplete({ ...reste, cible: { type: cibleType, date: isoDans(regulier ? 84 : cibleJours), open: regulier || cibleOuverte, ...(regulier ? { match: reste.rythme?.match ?? null } : {}), debut: new Date().toISOString() } });
   };
 
   const toggleDouleur = (id) => {
@@ -2751,6 +2752,7 @@ function OnboardingScreen({ onComplete, onLogin }) {
   const canNext = (() => {
     if (contentStep === 0) return data.sport !== null;
     if (contentStep === 1) return data.gestes.length > 0;
+    if (contentStep === 10 && regulier) return data.rythme.match !== null;
     if (contentStep === 2) return data.poste !== null;
     if (contentStep === 3) return data.douleurs.length > 0;
     if (contentStep === 4) return data.equipement !== null;
@@ -2765,60 +2767,6 @@ function OnboardingScreen({ onComplete, onLogin }) {
     <div style={{ minHeight: "100dvh", background: DS.colors.bg, position: "relative", isolation: "isolate", overflowX: "clip", display: "flex", flexDirection: "column", padding: "0 20px" }}>
       <Bloom echelle={0.8} />
 
-      {/* Écran demo coach IA — avant génération */}
-      {showCoachDemo && (() => {
-        const CoachDemoContent = () => {
-          const [msgVisible, setMsgVisible] = useState(0);
-          useEffect(() => {
-            const t1 = setTimeout(() => setMsgVisible(1), 500);
-            const t2 = setTimeout(() => setMsgVisible(2), 1600);
-            const t3 = setTimeout(() => setMsgVisible(3), 2900);
-            return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-          }, []);
-          return (
-            <>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 28, minHeight: 180 }}>
-                {msgVisible >= 1 && (
-                  <div style={{ alignSelf: "flex-end", maxWidth: "78%", background: "#9BE84F", color: "#000", padding: "10px 14px", borderRadius: "18px 18px 4px 18px", fontFamily: "'Inter',sans-serif", fontSize: 13, fontWeight: 600, animation: "fadeIn 240ms var(--ease-out)" }}>
-                    Je suis épuisé, j'y arrive plus 😮‍💨
-                  </div>
-                )}
-                {msgVisible >= 2 && (
-                  <div style={{ alignSelf: "flex-start", display: "flex", alignItems: "flex-end", gap: 8, animation: "fadeIn 240ms var(--ease-out)" }}>
-                    <div style={{ width: 26, height: 26, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}><AceAvatar size={26} /></div>
-                    <div style={{ maxWidth: "78%", background: DS.colors.surface, color: DS.colors.textPrimary, padding: "10px 14px", borderRadius: "18px 18px 18px 4px", fontFamily: "'Inter',sans-serif", fontSize: 13 }}>
-                      Pas de souci, on baisse la charge de <strong>15%</strong> pour cette série. On garde le volume, on protège ta forme 💪
-                    </div>
-                  </div>
-                )}
-                {msgVisible >= 3 && (
-                  <div style={{ alignSelf: "center", background: "rgba(155,232,79,0.12)", border: "1px solid rgba(155,232,79,0.3)", borderRadius: 12, padding: "6px 14px", marginTop: 4, animation: "fadeIn 240ms var(--ease-out)" }}>
-                    <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 11, color: DS.colors.isDark ? "#9BE84F" : DS.colors.primaryDark, fontWeight: 600 }}>✓ Série adaptée en temps réel</p>
-                  </div>
-                )}
-              </div>
-              <button onClick={() => { setShowCoachDemo(false); handleFinish(); }} style={{ width: "100%", height: 56, background: "#9BE84F", border: "none", borderRadius: 9999, color: "#000", fontFamily: "'Inter',sans-serif", fontSize: 16, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 32px rgba(155,232,79,0.4)" }}>
-                Générer mon programme →
-              </button>
-            </>
-          );
-        };
-        return (
-          <div style={{ position: "fixed", inset: 0, zIndex: 300, background: DS.colors.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 24px", animation: "fadeIn 240ms var(--ease-out)" }}>
-            <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 400px 400px at 50% 20%, rgba(155,232,79,0.08), transparent)", pointerEvents: "none" }} />
-            <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 360 }}>
-              <div style={{ textAlign: "center", marginBottom: 28 }}>
-                <div style={{ width: 56, height: 56, borderRadius: 16, overflow: "hidden", margin: "0 auto 14px", boxShadow: "0 0 40px rgba(155,232,79,0.4)" }}><AceAvatar size={56} /></div>
-                <p style={{ fontFamily: "'Inter',sans-serif", fontWeight: 700, fontSize: 11, color: DS.colors.isDark ? "#9BE84F" : DS.colors.primaryDark, letterSpacing: "0.06em", marginBottom: 8 }}>ACE — TON COACH IA</p>
-                <h2 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 800, fontSize: 24, color: DS.colors.textPrimary, lineHeight: 1.2 }}>Il s'adapte à toi,<br />en temps réel</h2>
-              </div>
-              <CoachDemoContent />
-            </div>
-          </div>
-        );
-      })()}
-
-
       {reaction && (
         <div style={{ position: "fixed", inset: 0, zIndex: 300, background: DS.colors.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 32px", animation: "fadeIn 240ms var(--ease-out)" }}>
           <div style={{ width: 64, height: 64, borderRadius: 20, background: DS.colors.primary, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, marginBottom: 20, boxShadow: DS.shadow.primary, animation: "pop 0.4s var(--ease-spring)" }}>
@@ -2829,163 +2777,6 @@ function OnboardingScreen({ onComplete, onLogin }) {
           </p>
         </div>
       )}
-
-      {loading && (() => {
-        const sportTheme = getSportTheme(data.sport);
-        const slides = [
-          {
-            emoji: "⚡",
-            tag: "GENERATION EN COURS",
-            title: "Ton programme\nest en creation",
-            desc: "L'IA analyse ton profil pour creer un programme sur mesure adapte a ton sport et tes objectifs.",
-            visual: (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
-                {[
-                  { emoji: "🏋️", text: "Selection des exercices", delay: "0s" },
-                  { emoji: "📈", text: "Calcul des progressions", delay: "0.5s" },
-                  { emoji: "⚡", text: `Optimisation ${data.sport || "sport"}`, delay: "1s" },
-                  { emoji: "✓", text: "Finalisation", delay: "1.5s" },
-                ].map((item, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, borderRadius: DS.radius.md, padding: "10px 14px", opacity: 0, animation: `fadeIn 0.4s ease ${item.delay} forwards` }}>
-                    <span style={{ fontSize: 16 }}>{item.emoji}</span>
-                    <p style={{ color: DS.colors.textSec, fontSize: 13 }}>{item.text}</p>
-                  </div>
-                ))}
-              </div>
-            ),
-          },
-          {
-            emoji: "🏃",
-            tag: "SEANCES LIVE",
-            title: "Suis chaque\nexercice en temps reel",
-            desc: "Photos, chrono, series guidees. Chaque rep est tracee pour maximiser ta progression.",
-            visual: (
-              <div style={{ background: DS.colors.surface, border: `1px solid ${sportTheme.accent}20`, borderRadius: DS.radius.xl, overflow: "hidden", width: "100%" }}>
-                <div style={{ height: 90, background: DS.colors.surfaceHigh, position: "relative", display: "flex", alignItems: "flex-end", padding: "10px 14px" }}>
-                  <div style={{ position: "absolute", top: 8, left: 10, background: DS.colors.isDark ? "rgba(6,6,14,0.8)" : "rgba(0,0,0,0.6)", borderRadius: 6, padding: "2px 8px" }}>
-                    <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible(sportTheme.accent) }}>EX 1/5</p>
-                  </div>
-                  <div style={{ position: "absolute", top: 8, right: 10, background: sportTheme.accent + "20", border: `1px solid ${sportTheme.accent}40`, borderRadius: 6, padding: "2px 8px" }}>
-                    <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible(sportTheme.accent), fontWeight: 700 }}>12:34</p>
-                  </div>
-                  <div>
-                    <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible(sportTheme.accent), marginBottom: 2 }}>QUADRICEPS</p>
-                    <p style={{ fontFamily: "'Inter',sans-serif", fontWeight: 700, fontSize: 20, color: DS.colors.textPrimary }}>SQUAT BARRE</p>
-                  </div>
-                </div>
-                <div style={{ padding: "10px 14px" }}>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    {[1,2,3,4].map(i => (
-                      <div key={i} style={{ flex: 1, background: i <= 2 ? sportTheme.accent + "20" : DS.colors.surfaceHigh, border: `1px solid ${i <= 2 ? sportTheme.accent : DS.colors.border}`, borderRadius: 8, padding: "8px 4px", textAlign: "center" }}>
-                        <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: i <= 2 ? sportTheme.accent : DS.colors.textSec }}>{i <= 2 ? "✓" : i}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ),
-          },
-          {
-            emoji: "🤖",
-            tag: "COACH IA",
-            title: "Un coach\ntoujours disponible",
-            desc: "Pendant chaque seance, ton coach IA repond a tes questions, adapte les charges et te motive.",
-            visual: (
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
-                {[
-                  { role: "user", text: "J'arrive pas a finir mes reps" },
-                  { role: "ai", text: "Reduis la charge de 10% et concentre-toi sur la forme. Tu fais du super travail !" },
-                  { role: "user", text: "Merci j'ai mal au genou" },
-                  { role: "ai", text: "Je remplace le squat par du leg press pour proteger ton genou. Continue !" },
-                ].map((msg, i) => (
-                  <div key={i} style={{ display: "flex", justifyContent: msg.role === "user" ? "flex-end" : "flex-start", opacity: 0, animation: `fadeIn 0.3s ease ${i * 0.4}s forwards` }}>
-                    <div style={{ maxWidth: "78%", padding: "8px 12px", borderRadius: DS.radius.md, background: msg.role === "user" ? sportTheme.accent : DS.colors.surface, border: msg.role === "ai" ? `1px solid ${DS.colors.border}` : "none" }}>
-                      <p style={{ color: msg.role === "user" ? "#000" : DS.colors.textPrimary, fontSize: 12, lineHeight: 1.5 }}>{msg.text}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ),
-          },
-          {
-            emoji: "📈",
-            tag: "PROGRESSION",
-            title: "Vois tes records\nbattre semaine apres semaine",
-            desc: "Charges, series, temps — tout est tracé. Tu vois exactement ou tu en es et ce qui t'attend.",
-            visual: (
-              <div style={{ background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, borderRadius: DS.radius.xl, padding: "14px 16px", width: "100%" }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "flex-end", height: 60, marginBottom: 8 }}>
-                  {[40, 55, 50, 70, 65, 85, 100].map((h, i) => (
-                    <div key={i} style={{ flex: 1, height: `${h}%`, background: i === 6 ? sportTheme.accent : `rgba(${sportTheme.accentRgb},${0.2 + i * 0.08})`, borderRadius: "3px 3px 0 0", boxShadow: i === 6 ? `0 0 10px ${sportTheme.accent}50` : "none" }} />
-                  ))}
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec }}>S1</p>
-                  <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible(sportTheme.accent) }}>+60% EN 7 SEMAINES</p>
-                </div>
-              </div>
-            ),
-          },
-        ];
-        const currentSlide = slides[Math.min(slideIndex, slides.length - 1)];
-        return (
-          <div style={{ position: "fixed", inset: 0, background: DS.colors.bg, zIndex: 200, display: "flex", flexDirection: "column", padding: "0 24px 40px" }}>
-            {/* Glow */}
-            <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse 300px 300px at 50% 30%, ${sportTheme.accent}06, transparent)`, pointerEvents: "none" }} />
-
-            {/* Dots navigation */}
-            <div style={{ display: "flex", justifyContent: "center", gap: 6, paddingTop: hautSur(52), marginBottom: 32, position: "relative", zIndex: 2 }}>
-              {slides.map((_, i) => (
-                <div key={i} style={{ width: i === slideIndex ? 20 : 6, height: 6, borderRadius: 3, background: i === slideIndex ? sportTheme.accent : DS.colors.surfaceHigh, transition: "width 240ms var(--ease-out), background 240ms ease", boxShadow: i === slideIndex ? `0 0 8px ${sportTheme.accent}` : "none" }} />
-              ))}
-            </div>
-
-            {genError ? (
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", position: "relative", zIndex: 2 }}>
-                <div style={{ fontSize: 56, marginBottom: 20 }}>⚠️</div>
-                <h2 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 700, fontSize: 28, color: DS.colors.textPrimary, marginBottom: 12, letterSpacing: "0.05em" }}>Generation lente...</h2>
-                <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec, marginBottom: 32, lineHeight: 1.8, letterSpacing: "0.06em" }}>Le serveur prend du temps. Tu peux reessayer ou continuer — le programme se generera en arriere-plan.</p>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-                  <button onClick={retryGeneration} style={{ width: "100%", height: 52, background: DS.colors.primary, border: "none", borderRadius: DS.radius.md, color: "#000", fontFamily: "'Inter',sans-serif", fontSize: 16, fontWeight: 700, letterSpacing: "0.06em", cursor: "pointer" }}>REESSAYER</button>
-                  <button onClick={skipGeneration} style={{ width: "100%", height: 52, background: "transparent", border: `1px solid ${DS.colors.border}`, borderRadius: DS.radius.md, color: DS.colors.textSec, fontFamily: "'Inter',sans-serif", fontSize: 11, letterSpacing: "0.06em", cursor: "pointer" }}>CONTINUER SANS PROGRAMME</button>
-                </div>
-              </div>
-            ) : (
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", position: "relative", zIndex: 2 }} key={slideIndex}>
-                {/* Tag */}
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: sportTheme.accent + "15", border: `1px solid ${sportTheme.accent}30`, borderRadius: 6, padding: "3px 10px", marginBottom: 16, alignSelf: "flex-start" }}>
-                  <div style={{ width: 5, height: 5, borderRadius: "50%", background: sportTheme.accent, animation: "pulse 1.5s infinite" }} />
-                  <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: accentLisible(sportTheme.accent), letterSpacing: "0.06em" }}>{currentSlide.tag}</p>
-                </div>
-
-                {/* Title */}
-                <h2 style={{ fontFamily: "'Inter',sans-serif", fontWeight: 700, fontSize: 36, color: DS.colors.textPrimary, lineHeight: 1, marginBottom: 12, letterSpacing: "0.02em", whiteSpace: "pre-line" }}>
-                  {currentSlide.title}
-                </h2>
-
-                {/* Desc */}
-                <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec, lineHeight: 1.8, letterSpacing: "0.08em", marginBottom: 24 }}>{currentSlide.desc}</p>
-
-                {/* Visual */}
-                <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-                  {currentSlide.visual}
-                </div>
-              </div>
-            )}
-
-            {/* Bottom nav */}
-            {!genError && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", zIndex: 2, paddingTop: 16 }}>
-                <button onClick={() => setSlideIndex(i => Math.max(0, i - 1))} style={{ background: DS.colors.surfaceHigh, border: "none", borderRadius: DS.radius.full, width: 44, height: 44, color: DS.colors.textSec, cursor: "pointer", fontSize: 18, opacity: slideIndex === 0 ? 0.3 : 1 }}>←</button>
-                <p style={{ fontFamily: "'Inter',sans-serif", fontSize: 10, color: DS.colors.textSec, letterSpacing: "0.06em" }}>{slideIndex + 1} / {slides.length}</p>
-                <button onClick={() => setSlideIndex(i => Math.min(slides.length - 1, i + 1))} style={{ background: slideIndex === slides.length - 1 ? sportTheme.accent : DS.colors.surfaceHigh, border: "none", borderRadius: slideIndex === slides.length - 1 ? DS.radius.full : DS.radius.full, padding: slideIndex === slides.length - 1 ? "0 20px" : "0", width: slideIndex === slides.length - 1 ? "auto" : 44, height: 44, color: slideIndex === slides.length - 1 ? "#000" : DS.colors.textSec, cursor: "pointer", fontSize: slideIndex === slides.length - 1 ? 13 : 18, fontFamily: "'Inter',sans-serif", fontWeight: 700, letterSpacing: "0.05em", boxShadow: slideIndex === slides.length - 1 ? `0 4px 20px ${sportTheme.accent}50` : "none" }}>
-                  {slideIndex === slides.length - 1 ? "VOIR MON PROGRAMME →" : "→"}
-                </button>
-              </div>
-            )}
-          </div>
-        );
-      })()}
 
       {/* Barre du haut : retour + progression */}
       <div style={{ paddingTop: hautSur(52), paddingBottom: 28, display: "flex", alignItems: "center", gap: 14 }}>
@@ -3002,20 +2793,42 @@ function OnboardingScreen({ onComplete, onLogin }) {
         {/* ETAPE 1 - Sport */}
         {contentStep === 0 && (
           <div>
-            <StepTitle title="Choisis ton sport" sub="Ensuite, dis-nous ce que tu veux réussir." />
+            <StepTitle title="Choisis ton sport" sub="Ton programme sera construit pour lui." />
             <ChoixSport choisi={tuile?.id} onChoisir={(x) => {
               const [sport, poste = null] = SPORT_DU_GESTE[x.id];
-              if (x.id !== tuile?.id) setData(d => ({ ...d, sport, poste, gestes: [], objectif: null }));
+              if (x.id !== tuile?.id) setData(d => ({ ...d, sport, poste, gestes: [], objectif: null, cibleType: joueChaqueSemaine(sport) ? "regulier" : "match", rythme: { ...d.rythme, match: null } }));
               setAnimIn(false);
               setTimeout(() => { setStep(1); setAnimIn(true); window.scrollTo(0, 0); }, 200);
             }} />
           </div>
         )}
 
+        {/* Objectif, puis date : le plan remonte depuis le jour J */}
+        {contentStep === 9 && (
+          <div>
+            <StepTitle title={DOULEUR_DU_SPORT[tuile?.id] || "Tu prépares quoi ?"} sub="On règle ça. Dis-nous d'abord ce que tu prépares." />
+            <ChoixCible type={data.cibleType} onChange={(t) => setData(d => ({ ...d, cibleType: t }))} />
+          </div>
+        )}
+        {contentStep === 10 && regulier && (
+          <div>
+            <StepTitle title="Tu joues quel jour ?" sub="Toute ta semaine se cale autour, pour que tu arrives frais." />
+            <ChoixJourMatch jour={data.rythme.match} onChange={(j) => setData(d => ({ ...d, rythme: { ...d.rythme, match: j } }))} />
+            <button onClick={() => { setData(d => ({ ...d, rythme: { ...d.rythme, match: null } })); goNext(true); }} style={{ display: "block", width: "100%", marginTop: 12, padding: 10, background: "none", border: "none", color: DS.colors.textSec, fontFamily: "'Inter',sans-serif", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Ça change chaque semaine</button>
+          </div>
+        )}
+        {contentStep === 10 && !regulier && (
+          <div>
+            <StepTitle title="C'est pour quand ?" sub="On part de ta date et on remonte, semaine par semaine." />
+            <ChoixDate jours={data.cibleJours} onChange={(j) => setData(d => ({ ...d, cibleJours: j, cibleOuverte: false }))} />
+            <button onClick={() => { setData(d => ({ ...d, cibleJours: 84, cibleOuverte: true })); goNext(true); }} style={{ display: "block", width: "100%", marginTop: 12, padding: 10, background: "none", border: "none", color: DS.colors.textSec, fontFamily: "'Inter',sans-serif", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Je n'ai pas encore de date</button>
+          </div>
+        )}
+
         {/* ETAPE 2 - Geste */}
         {contentStep === 1 && tuile && (
           <div>
-            <StepTitle title="Choisis ton geste" sub="Ton programme sera construit pour lui." />
+            <StepTitle title="Ton point faible ?" sub="Choisis le geste que tu veux réussir le jour J." />
             <ChoixGeste sp={tuile} choix={data.gestes} onToucher={(cle) => setData(d => basculerGeste(d, cle))} />
           </div>
         )}
@@ -3119,13 +2932,13 @@ function OnboardingScreen({ onComplete, onLogin }) {
             <div style={{ marginBottom: 36 }}>
               <p style={{ color: DS.colors.textSec, fontSize: 13, ...s.heading, marginBottom: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>Niveau actuel</p>
               <div style={{ display: "flex", gap: 10 }}>
-                {NIVEAUX.map(n => (
-                  <div key={n} onClick={() => setData(d => ({ ...d, niveau: n.toLowerCase() }))} style={{ flex: 1, padding: "12px 0", textAlign: "center", background: data.niveau === n.toLowerCase() ? DS.colors.primarySoft : DS.colors.surface, border: `1px solid ${data.niveau === n.toLowerCase() ? DS.colors.primary : DS.colors.border}`, borderRadius: DS.radius.md, color: data.niveau === n.toLowerCase() ? DS.colors.primary : DS.colors.textSec, fontSize: 14, cursor: "pointer", transition: "var(--t-choix), transform 160ms var(--ease-out)", ...s.heading }}>{n}</div>
+                {Object.entries(NIVEAUX).map(([n, texte]) => (
+                  <div key={n} onClick={() => setData(d => ({ ...d, niveau: n }))} style={{ flex: 1, padding: "12px 0", textAlign: "center", background: data.niveau === n ? DS.colors.primarySoft : DS.colors.surface, border: `1px solid ${data.niveau === n ? DS.colors.primary : DS.colors.border}`, borderRadius: DS.radius.md, color: data.niveau === n ? DS.colors.primary : DS.colors.textSec, fontSize: 14, cursor: "pointer", transition: "var(--t-choix), transform 160ms var(--ease-out)", ...s.heading }}>{texte}</div>
                 ))}
               </div>
             </div>
             <div>
-              <p style={{ color: DS.colors.textSec, fontSize: 13, ...s.heading, marginBottom: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>Seances par semaine</p>
+              <p style={{ color: DS.colors.textSec, fontSize: 13, ...s.heading, marginBottom: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>Séances par semaine</p>
               <div style={{ background: DS.colors.surface, border: `1px solid ${DS.colors.border}`, borderRadius: DS.radius.lg, padding: 20 }}>
                 <div style={{ ...s.display, fontSize: 48, color: DS.colors.primary, textAlign: "center", marginBottom: 16 }}>{data.frequence}</div>
                 <div style={{ display: "flex", gap: 10 }}>
@@ -3180,14 +2993,14 @@ function OnboardingScreen({ onComplete, onLogin }) {
       <div style={{ position: "sticky", bottom: 0, paddingTop: 20, paddingBottom: "calc(32px + env(safe-area-inset-bottom, 0px))", background: fonduBas() }}>
         {contentStep === 1 && <PartageGestes choix={data.gestes} />}
         {contentStep !== 0 && <PrimaryButton disabled={!canNext} onClick={() => {
-          if (etapeProfil) setData(d => ({ ...d, age: d.age ?? PROFIL_DEFAUTS.age, taille: d.taille ?? PROFIL_DEFAUTS.taille, poids: d.poids ?? PROFIL_DEFAUTS.poids }));
-          isLastStep ? setShowCoachDemo(true) : goNext();
+          if (contentStep === 10) setData(d => ({ ...d, cibleOuverte: false }));
+          isLastStep ? terminer({ ...data, age: data.age ?? PROFIL_DEFAUTS.age, taille: data.taille ?? PROFIL_DEFAUTS.taille, poids: data.poids ?? PROFIL_DEFAUTS.poids }) : goNext();
         }}>
-          {isLastStep ? "Générer mon programme" : "Continuer"}
+          {isLastStep ? "Construire mon programme" : "Continuer"}
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 5L16 12L9 19" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </PrimaryButton>}
         {etapeProfil && (
-          <button onClick={() => { setData(d => ({ ...d, age: null, taille: null, poids: null })); isLastStep ? setShowCoachDemo(true) : goNext(); }} style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, cursor: "pointer", fontFamily: "'Inter',sans-serif", fontWeight: 500 }}>
+          <button onClick={() => terminer({ ...data, age: null, taille: null, poids: null })} style={{ width: "100%", marginTop: 12, background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, cursor: "pointer", fontFamily: "'Inter',sans-serif", fontWeight: 500 }}>
             Passer cette étape
           </button>
         )}
@@ -3209,134 +3022,125 @@ const MESSAGES_INVITATION = {
   deja_utilisee: "Ce compte a déjà utilisé une invitation.",
 };
 
-function PricingScreen({ programme, user, cible, invitationErreur, seanceFaite, onBack, onLogout, provenance }) {
+// Prix de la 1re année avec l'offre de rattrapage (coupon Stripe RATTRAPAGE20), puis prix normal
+const PRIX_RATTRAPAGE = "39,99 €";
+
+function PricingScreen({ programme, cible, invitationErreur, seanceFaite, onBack, onLogout, provenance, offreOuverte }) {
   const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
   const [selected, setSelected] = useState("annual");
   const [loading, setLoading] = useState(false);
   const [stripeError, setStripeError] = useState("");
+  const [essai, setEssai] = useState(null); // null tant que le serveur n'a pas répondu
+  const [offre, setOffre] = useState(false);
   const annuel = selected === "annual";
   const aDate = cible?.date && !cible.open && joursAvant(cible.date) >= 0;
-  const semaines = programme?.data_json?.semaines || [];
-  const nbSemaines = aDate ? Math.max(1, Math.ceil(joursAvant(cible.date) / 7)) : semaines.length;
+  const nbSemaines = cible?.date && joursAvant(cible.date) >= 0 ? Math.max(1, Math.round(joursAvant(cible.date) / 7)) : (programme?.data_json?.semaines || []).length;
+  const regulier = cible?.type === "regulier";
+  const chaqueMatch = cible?.match != null ? `chaque ${DAY_NAMES[cible.match]}` : "à chaque match";
+  const finEssai = dateLongue(isoDans(JOURS_ESSAI));
   useEffect(() => { suivre("paywall_viewed", { provenance }); }, []); // analytics
 
-  const handleStripeCheckout = async (planId) => {
-    suivre("subscribe_clicked", { plan: planId }); // analytics
+  const appelCheckout = async (corps) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("session");
+    const res = await appelerFonction("stripe-checkout", session.access_token, corps);
+    return res.json();
+  };
+
+  // L'essai et l'offre de rattrapage ne servent qu'une fois par personne : c'est le serveur qui le sait
+  useEffect(() => {
+    appelCheckout({ action: "eligibilite" }).then(d => {
+      setEssai(!!d.essaiAnnuel);
+      if (d.essaiAnnuel && offreOuverte) ouvrirOffre();
+    }).catch(() => setEssai(false));
+  }, []);
+
+  const ouvrirOffre = () => { setStripeError(""); setOffre(true); suivre("paywall_offer_viewed", { provenance }); }; // analytics
+  const fermer = () => essai ? ouvrirOffre() : onBack?.();
+
+  const payer = async (planId, rattrapage = false) => {
+    suivre("subscribe_clicked", { plan: planId, offre: rattrapage ? "rattrapage" : "normale" }); // analytics
     setLoading(true);
     setStripeError("");
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { setStripeError("Connecte-toi pour continuer."); setLoading(false); return; }
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`,
-          "apikey": import.meta.env.VITE_SUPABASE_ANON_KEY,
-        },
-        body: JSON.stringify({
-          plan: planId,
-          success_url: window.location.origin + window.location.pathname,
-          cancel_url: window.location.origin + window.location.pathname,
-        }),
-      });
-      const data = await res.json();
+      const adresse = window.location.origin + window.location.pathname;
+      const data = await appelCheckout({ plan: planId, ...(rattrapage ? { offre: "rattrapage" } : {}), success_url: adresse, cancel_url: `${adresse}?annule=1` });
       if (data.url) { window.location.href = data.url; return; }
-      setStripeError("Erreur lors de la redirection. Réessaie.");
+      setStripeError("Le paiement n'a pas pu s'ouvrir. Réessaie.");
     } catch (err) {
-      setStripeError("Erreur de connexion. Réessaie.");
+      setStripeError(err.message === "session" ? "Connecte-toi pour continuer." : "Erreur de connexion. Réessaie.");
     }
     setLoading(false);
   };
 
-  // Ce que l'abonnement débloque, en concret
   const contenu = [
-    ["🗓️", aDate ? `Ton plan jusqu'au ${dateLongue(cible.date)}` : "Ton plan complet, semaine par semaine", nbSemaines > 1 ? `${nbSemaines} semaines construites pour toi` : "Construit pour toi, cycle après cycle"],
-    ["⚖️", "Les charges ajustées à chaque séance", "Selon ce que tu as vraiment soulevé et ressenti"],
-    ["🤖", "Ace, ton coach, sans limite", `Pendant tes séances et à tout moment, sur tes ${motsSport().pl}`],
-    ["📈", "Tests chaque mois et carte du corps", "Tu vois tes muscles progresser niveau par niveau"],
+    regulier ? "Des séances calées autour de tes matchs, toute la saison" : aDate ? `Tes séances semaine par semaine, jusqu'au ${dateLongue(cible.date)}` : "Tes séances, semaine par semaine",
+    "Les charges ajustées à ce que tu as vraiment soulevé",
+    "Ace, ton coach, pendant et entre les séances",
   ];
+  const petit = { fontSize: 13, color: DS.colors.textSec, textAlign: "center", lineHeight: 1.45 };
+  const coche = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M5 12.5L10 17.5L19 7.5" stroke={ac} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
   return (
-    <div style={{ minHeight: "100dvh", maxWidth: 430, margin: "0 auto", background: DS.colors.bg, color: DS.colors.textPrimary, position: "relative", isolation: "isolate", overflowX: "clip", padding: `${hautSur(48)} 22px calc(24px + env(safe-area-inset-bottom, 0px))`, fontFamily: "'Inter',sans-serif" }}>
+    <div style={{ minHeight: "100dvh", maxWidth: 430, margin: "0 auto", background: DS.colors.bg, color: DS.colors.textPrimary, position: "relative", isolation: "isolate", overflowX: "clip", padding: `${hautSur(20)} 22px calc(24px + env(safe-area-inset-bottom, 0px))`, fontFamily: "'Inter',sans-serif" }}>
       <Bloom echelle={0.9} />
-      {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 12, padding: 0 }}>← Retour à mon plan</button>}
-      {invitationErreur && <p style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 14, background: DS.colors.surface, boxShadow: DS.shadow.card, fontSize: 13, lineHeight: 1.45, color: DS.colors.textPrimary }}>🎁 {MESSAGES_INVITATION[invitationErreur] || "Ce lien d'invitation n'est plus valable. Demande-en un nouveau à la personne qui t'a invité."}</p>}
+      <div style={{ height: 44, display: "flex", justifyContent: "flex-end" }}>
+        {(onBack || essai) && <button onClick={fermer} aria-label="Fermer" style={{ width: 44, height: 44, marginRight: -10, background: "none", border: "none", color: DS.colors.textSec, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6L18 18M18 6L6 18" /></svg></button>}
+      </div>
+      {invitationErreur && <p style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 14, background: DS.colors.surface, boxShadow: DS.shadow.card, fontSize: 13, lineHeight: 1.45 }}>🎁 {MESSAGES_INVITATION[invitationErreur] || "Ce lien d'invitation n'est plus valable. Demande-en un nouveau à la personne qui t'a invité."}</p>}
 
-      <p className="v-in" style={{ fontWeight: 800, fontSize: 12, letterSpacing: "0.08em", color: ac }}>{seanceFaite ? "✓ SÉANCE 1 TERMINÉE" : "TON PLAN EST PRÊT"}</p>
-      <h1 className="v-in" style={{ "--i": 1, fontWeight: 900, fontSize: 32, lineHeight: 1.02, letterSpacing: "-0.03em", textTransform: "uppercase", margin: "8px 0 6px" }}>
-        {seanceFaite ? <>Ne t'arrête <span style={{ color: ac }}>pas là</span></> : aDate ? <>Sois prêt<br />le <span style={{ color: ac }}>{dateLongue(cible.date)}</span></> : <>Lance <span style={{ color: ac }}>ton plan</span></>}
+      <h1 className="v-in" style={{ fontWeight: 900, fontSize: 32, lineHeight: 1.05, letterSpacing: "-0.03em" }}>
+        {seanceFaite ? <>Ta 1re séance est faite. <span style={{ color: ac }}>Débloque la suite.</span></>
+          : regulier ? <>Ton plan pour être frais <span style={{ color: ac }}>{chaqueMatch}</span> est prêt</>
+          : <>Ton plan{nbSemaines > 0 && <> de <span style={{ color: ac }}>{nbSemaines} semaine{nbSemaines > 1 ? "s" : ""}</span></>}{aDate && <> pour le <span style={{ color: ac }}>{dateLongue(cible.date)}</span></>} est prêt</>}
       </h1>
-      <p className="v-in" style={{ "--i": 1, fontSize: 14, color: DS.colors.textSec, lineHeight: 1.45 }}>
-        {seanceFaite
-          ? "Tu as fait ta 1re séance. Tout le reste de ton plan est prêt : débloque-le."
-          : "Un préparateur physique dans ta poche, pour le prix d'un café par semaine."}
-      </p>
-
-      {/* Ancrage : le prix d'un coach face au prix de Voltra */}
-      <div className="v-in" style={{ "--i": 2, display: "flex", gap: 10, marginTop: 16 }}>
-        <div style={{ flex: 1, padding: "12px 14px", borderRadius: 18, background: DS.colors.surface, boxShadow: DS.shadow.card }}>
-          <p style={{ fontSize: 11, fontWeight: 700, color: DS.colors.textSec }}>Préparateur physique</p>
-          <p style={{ fontSize: 20, fontWeight: 900, marginTop: 2, color: DS.colors.textSec }}>~200 €</p>
-          <p style={{ fontSize: 11, color: DS.colors.textSec }}>par mois, 1 séance / semaine</p>
-        </div>
-        <div style={{ flex: 1, padding: "12px 14px", borderRadius: 18, background: DS.colors.surface, boxShadow: `0 0 0 2px ${DS.colors.primary}` }}>
-          <p style={{ fontSize: 11, fontWeight: 700, color: ac }}>Voltra</p>
-          <p style={{ fontSize: 20, fontWeight: 900, marginTop: 2 }}>6,25 €</p>
-          <p style={{ fontSize: 11, color: DS.colors.textSec }}>par mois, toutes tes séances</p>
-        </div>
+      <div className="v-in" style={{ "--i": 1, marginTop: 16 }}>
+        {contenu.map(t => <div key={t} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "6px 0" }}>{coche}<p style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>{t}</p></div>)}
       </div>
 
-      <div className="v-in" style={{ "--i": 3, marginTop: 14, background: DS.colors.surface, borderRadius: 20, boxShadow: DS.shadow.card, padding: "4px 14px" }}>
-        {contenu.map(([ic, t, d], i) => (
-          <div key={t} style={{ display: "flex", gap: 12, alignItems: "center", padding: "11px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
-            <span style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 12, background: DS.colors.primarySoft, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17 }}>{ic}</span>
-            <div>
-              <p style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.25 }}>{t}</p>
-              <p style={{ fontSize: 12, color: DS.colors.textSec, lineHeight: 1.35, marginTop: 1 }}>{d}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="v-in" style={{ "--i": 4, display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
+      <div className="v-in" role="radiogroup" aria-label="Choix de l'abonnement" style={{ "--i": 2, display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
         {PLANS.map(plan => {
           const on = selected === plan.id;
           return (
-            <div key={plan.id} onClick={() => setSelected(plan.id)} style={{ position: "relative", padding: "16px 18px", borderRadius: 22, background: DS.colors.surface, border: `2px solid ${on ? DS.colors.primary : DS.colors.border}`, boxShadow: on ? `0 0 0 4px ${DS.colors.primarySoft}` : DS.shadow.card, cursor: "pointer" }}>
-              {plan.badge && <span style={{ position: "absolute", top: -11, left: 16, padding: "4px 10px", borderRadius: 99, background: DS.colors.primary, color: "#0B0B0C", fontSize: 10, fontWeight: 800, letterSpacing: "0.04em" }}>{plan.badge}</span>}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                <div>
-                  <p style={{ fontSize: 13, fontWeight: 700, color: DS.colors.textSec }}>{plan.label}</p>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 28, fontWeight: 900, letterSpacing: "-0.02em" }}>{plan.displayPrice}</span>
-                    <span style={{ fontSize: 13, color: DS.colors.textSec }}>{plan.unit}</span>
-                    {plan.savings && <span style={{ padding: "2px 8px", borderRadius: 99, background: DS.colors.primarySoft, color: ac, fontSize: 11, fontWeight: 800 }}>{plan.savings}</span>}
-                  </div>
-                  <p style={{ fontSize: 12, color: DS.colors.textSec, marginTop: 3, lineHeight: 1.4 }}>{plan.priceDetail}</p>
-                </div>
-                <span style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: `2px solid ${on ? DS.colors.primary : DS.colors.textDim}`, background: on ? DS.colors.primary : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#0B0B0C", fontSize: 13, fontWeight: 900 }}>{on ? "✓" : ""}</span>
-              </div>
-            </div>
+            <button key={plan.id} role="radio" aria-checked={on} onClick={() => setSelected(plan.id)} style={{ width: "100%", textAlign: "left", fontFamily: "inherit", color: "inherit", padding: "16px 18px", borderRadius: 22, background: DS.colors.surface, border: `2px solid ${on ? DS.colors.primary : DS.colors.border}`, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+              <span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: DS.colors.textSec }}>{plan.label}{plan.savings && <span style={{ padding: "2px 8px", borderRadius: 99, background: DS.colors.primarySoft, color: ac, fontSize: 12, fontWeight: 800 }}>{plan.savings}</span>}</span>
+                <span style={{ display: "block", marginTop: 2 }}><b style={{ fontSize: 28, fontWeight: 900, letterSpacing: "-0.02em" }}>{plan.displayPrice}</b> <span style={{ fontSize: 14, color: DS.colors.textSec }}>{plan.unit}</span></span>
+                <span style={{ display: "block", fontSize: 13, color: DS.colors.textSec, marginTop: 2 }}>{plan.id === "annual" && essai ? `${JOURS_ESSAI} jours gratuits, ${plan.priceDetail}` : plan.priceDetail}</span>
+              </span>
+              <span style={{ flexShrink: 0, width: 26, height: 26, borderRadius: "50%", border: `2px solid ${on ? DS.colors.primary : DS.colors.textDim}`, background: on ? DS.colors.primary : "transparent", display: "flex", alignItems: "center", justifyContent: "center", color: "#0B0B0C", fontSize: 13, fontWeight: 900 }}>{on ? "✓" : ""}</span>
+            </button>
           );
         })}
       </div>
 
-      {/* Garantie : le risque est pour nous, pas pour l'athlète */}
-      <div className="v-in" style={{ "--i": 5, display: "flex", gap: 12, alignItems: "center", margin: "18px 0 16px", padding: "12px 14px", borderRadius: 18, border: `1.5px dashed ${DS.colors.primary}` }}>
-        <span style={{ fontSize: 26, flexShrink: 0 }}>🛡️</span>
-        <p style={{ fontSize: 13, lineHeight: 1.4 }}><b>Satisfait ou remboursé 14 jours.</b> <span style={{ color: DS.colors.textSec }}>Pas convaincu ? Depuis ton profil, tu es remboursé en entier, sans justification.</span></p>
-      </div>
-
-      {stripeError && <p style={{ color: "#FF2D55", fontSize: 12, textAlign: "center", marginBottom: 8 }}>⚠ {stripeError}</p>}
-      <PrimaryButton onClick={() => handleStripeCheckout(selected)} disabled={loading} style={{ height: 58 }}>
-        {loading ? "Redirection vers le paiement..." : "Débloquer mon plan"}
+      {stripeError && !offre && <p role="alert" style={{ color: DS.colors.warning, fontSize: 13, textAlign: "center", marginTop: 14 }}>{stripeError}</p>}
+      <PrimaryButton onClick={() => payer(selected)} disabled={loading || essai === null} style={{ height: 58, marginTop: 18 }}>
+        {loading ? "Ouverture du paiement..." : annuel && essai ? `Commencer mes ${JOURS_ESSAI} jours gratuits` : "Débloquer mon plan"}
       </PrimaryButton>
-      <p style={{ fontSize: 12, color: DS.colors.textSec, textAlign: "center", marginTop: 10, lineHeight: 1.4 }}>
-        {annuel ? "56,24 € aujourd'hui pour 1 an" : "14,99 € aujourd'hui, puis chaque mois"} · Paiement sécurisé · Sans engagement, résiliable en 2 clics
+      <p style={{ ...petit, marginTop: 12, color: DS.colors.textPrimary, fontWeight: 600 }}>
+        {annuel && essai ? `0 € aujourd'hui, puis 59,99 € par an à partir du ${finEssai}, sauf si tu annules avant.` : annuel ? "59,99 € aujourd'hui, puis chaque année." : "9,99 € aujourd'hui, puis chaque mois."}
       </p>
-      <p style={{ fontSize: 11, color: DS.colors.textSec, textAlign: "center", marginTop: 6, lineHeight: 1.4 }}>L'abonnement doit être souscrit par une personne majeure ou par un parent.</p>
-      {onLogout && <button onClick={onLogout} style={{ display: "block", width: "100%", marginTop: 12, padding: 8, background: "none", border: "none", color: DS.colors.textSec, fontSize: 13, cursor: "pointer" }}>Se déconnecter</button>}
+      <p style={{ ...petit, marginTop: 6 }}>Résiliable en 2 clics. Satisfait ou remboursé pendant 14 jours.</p>
+      <p style={{ ...petit, fontSize: 12, marginTop: 6 }}>L'abonnement doit être souscrit par une personne majeure ou par un parent.</p>
+      {onLogout && <button onClick={onLogout} style={{ display: "block", width: "100%", marginTop: 12, padding: 8, background: "none", border: "none", color: DS.colors.textSec, fontSize: 13, fontFamily: "inherit", cursor: "pointer" }}>Se déconnecter</button>}
+
+      {/* Offre de rattrapage : à la fermeture du paywall, ou au retour de Stripe sans avoir payé */}
+      {offre && (
+        <div role="dialog" aria-modal="true" aria-label="Offre sur la première année" style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,.62)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: "v-fondu 180ms ease" }}>
+          <div className="v-up" style={{ width: "100%", maxWidth: 430, maxHeight: "94dvh", overflowY: "auto", background: DS.colors.surface, borderRadius: "28px 28px 0 0", padding: "28px 22px calc(20px + env(safe-area-inset-bottom, 0px))" }}>
+            <h2 style={{ fontSize: 28, fontWeight: 900, lineHeight: 1.08, letterSpacing: "-0.03em" }}>Avant de partir : <span style={{ color: ac }}>20 € de moins</span> sur ta 1re année</h2>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "18px 0 4px" }}>
+              <b style={{ fontSize: 44, fontWeight: 900, letterSpacing: "-0.04em" }}>{PRIX_RATTRAPAGE}</b>
+              <span style={{ fontSize: 16, color: DS.colors.textSec }}>au lieu de 59,99 €</span>
+            </div>
+            <p style={{ fontSize: 15, lineHeight: 1.45, color: DS.colors.textSec, marginBottom: 18 }}>Avec tes {JOURS_ESSAI} jours gratuits : 0 € aujourd'hui, {PRIX_RATTRAPAGE} le {finEssai} sauf si tu annules avant, puis 59,99 € par an.</p>
+            {stripeError && <p role="alert" style={{ color: DS.colors.warning, fontSize: 13, textAlign: "center", marginBottom: 10 }}>{stripeError}</p>}
+            <PrimaryButton onClick={() => payer("annual", true)} disabled={loading} style={{ height: 58 }}>{loading ? "Ouverture du paiement..." : "Profiter de l'offre"}</PrimaryButton>
+            <button onClick={() => { setOffre(false); onBack?.(); }} style={{ display: "block", width: "100%", marginTop: 8, padding: 14, background: "none", border: "none", color: DS.colors.textSec, fontSize: 15, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}>Non merci</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -3594,7 +3398,7 @@ function DashboardScreen({ user, isPro, seancesFaites = 0, programme, programmeL
           </div>
         )}
 
-        <MissionCard cible={cible} onEdit={onEditCible} onBilan={isPro ? () => setVueTest("mission") : null} />
+        <MissionCard cible={cible} rythme={progData?.rythme} matchs={matchs} onEdit={onEditCible} onBilan={isPro ? () => setVueTest("mission") : null} />
         <BilanSemaineCard user={user} isPro={isPro} />
         <ApresCompetCard rythme={progData?.rythme} cible={cible} sport={sport} />
         <SemaineCard jours={progData?.jours || DEFAULT_JOURS[Math.min(programme?.frequence || 3, 5)]} matchs={matchs} cible={cible} onAjouterMatch={onOpenMatchs} rythme={progData?.rythme} seances={seancesSemaine} onDepannage={ouvrirDepannage} />
@@ -4668,7 +4472,7 @@ function SubscriptionScreen({ onBack, accent, totalSeances, streak, recordKg, se
   const isYear = info?.interval === "year";
   const planLabel = info ? `${isYear ? "Annuel" : "Mensuel"} · ${String(info.amount).replace(".", ",")} €/${isYear ? "an" : "mois"}` : "";
   const enEssai = info?.status === "trialing";
-  const premierPaiement = info ? String(isYear && info.hasDiscount ? 56.24 : info.amount).replace(".", ",") : "";
+  const premierPaiement = info ? String(isYear && info.hasDiscount ? (info.amount === 74.99 ? 56.24 : 39.99) : info.amount).replace(".", ",") : "";
 
   const goPortal = async (action) => {
     setBusy(true); setMsg("");
@@ -5195,7 +4999,7 @@ function ProfilScreen({ isPro, user, programme, sportActif: sportActifProp, appT
         {/* Stats rapides */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
           {[
-            { val: totalSeancesAllTime || seancesCount, label: "Seances", color: accentLisible(theme.accent) },
+            { val: totalSeancesAllTime || seancesCount, label: "Séances", color: accentLisible(theme.accent) },
             { val: streak, label: "Streak", color: DS.colors.success },
             { val: `${progression}%`, label: "Progres", color: DS.colors.warning },
           ].map((stat, i) => (
@@ -5398,7 +5202,10 @@ function ProfilScreen({ isPro, user, programme, sportActif: sportActifProp, appT
 // OBJECTIF : le plan part de la date et remonte
 // ─────────────────────────────────────────────
 const JOUR_MS = 86400000;
+// Sports avec un match presque chaque semaine : l'objectif est d'être frais à chaque fois, pas un seul jour J
+const joueChaqueSemaine = (sport = SPORT_COURANT) => !COMPETITIONS[sport];
 const CIBLES = {
+  regulier: { ic: "🔁", t: "Mes matchs, chaque semaine", s: "Être frais à chaque match, toute la saison", fin: "ton prochain match" },
   match: { ic: "🏆", get t() { return `${motsSport().Un} important${motsSport().e}`; }, s: "Championnat, tournoi, finale", get fin() { return motsSport().ton; } },
   test: { ic: "🎯", t: "Une détection ou un test", s: "Sélection, centre de formation", fin: "ta détection" },
   saison: { ic: "📅", t: "La reprise de saison", s: "Arriver prêt dès le premier jour", fin: "ta reprise" },
@@ -5410,8 +5217,17 @@ const joursAvant = (iso) => { const a = new Date(); a.setHours(12, 0, 0, 0); ret
 const dateLongue = (iso) => dateLocale(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 
 // La dernière semaine est toujours l'affûtage
-function phasesObjectif(semaines) {
+function phasesObjectif(semaines, type) {
   const w = Math.max(1, semaines);
+  // Un match chaque semaine : pas d'affûtage final, la fraîcheur se joue la veille de chaque match
+  if (type === "regulier" && w >= 3) {
+    const t = Math.floor(w / 3);
+    return [
+      { n: "Fondations", w: t, d: "Technique, appuis et bases solides", c: "#C9F299" },
+      { n: "Force", w: t, d: "Charges plus lourdes, loin du match", c: "#9BE84F" },
+      { n: "Puissance", w: w - 2 * t, d: "Explosivité, sauts et vitesse", c: "#6FCF3D" },
+    ];
+  }
   if (w <= 2) return [
     { n: "Activation", w: Math.max(w - 1, 1), d: "Réveiller la vitesse sans te fatiguer", c: "#C9F299" },
     { n: "Affûtage", w: 1, d: "Charges réduites, fraîcheur maximale", c: "#FFB25C" },
@@ -5430,7 +5246,7 @@ function phasesObjectif(semaines) {
 function etatPlan(cible) {
   const total = Math.max(1, Math.round((dateLocale(cible.date) - new Date(cible.debut)) / (7 * JOUR_MS)));
   const semaine = Math.min(total, Math.max(1, Math.floor((Date.now() - new Date(cible.debut)) / (7 * JOUR_MS)) + 1));
-  const phases = phasesObjectif(total);
+  const phases = phasesObjectif(total, cible.type);
   let debut = 1, index = 0;
   for (let i = 0; i < phases.length; i++) {
     if (semaine < debut + phases[i].w) { index = i; break; }
@@ -6466,14 +6282,127 @@ function ConstructionPlan({ phases, jours, date, ouvert, ic, onClick }) {
   );
 }
 
-function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
+function ChoixCible({ type, onChange }) {
+  return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {Object.entries(CIBLES).filter(([k]) => k !== "regulier" || joueChaqueSemaine()).map(([k, g], i) => {
+          const on = type === k;
+          return (
+            <button key={k} className={`v-in v-cible ${on ? "on" : ""}`} onClick={() => onChange(k)} style={{ "--i": i + 3, background: DS.colors.surface, border: `2px solid ${on ? DS.colors.primary : "transparent"}`, boxShadow: DS.shadow.card, color: DS.colors.textPrimary }}>
+              <span className="v-cible-ic" style={{ background: on ? DS.colors.primary : DS.colors.surfaceHigh }}>{g.ic}</span>
+              <span style={{ position: "relative", textAlign: "left" }}>
+                <b style={{ display: "block", fontSize: 16, fontWeight: 800 }}>{g.t}</b>
+                <span style={{ fontSize: 13, color: DS.colors.textSec }}>{g.s}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+  );
+}
+
+// Jour de match habituel, avec ce que le plan fait autour (mêmes règles que planifierSemaine côté serveur)
+function ChoixJourMatch({ jour, onChange }) {
   const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
-  const [etape, setEtape] = useState(0);
-  const [type, setType] = useState(initial?.type || "match");
-  const [jours, setJours] = useState(() => { const j = initial?.date && joursAvant(initial.date); return j >= 7 && j <= 300 ? j : 84; });
-  const [ouvert, setOuvert] = useState(false);
+  const ordre = [1, 2, 3, 4, 5, 6, 0];
+  const autour = jour == null ? [] : [
+    [(jour + 6) % 7, "Veille", "Courte et vive, sans fatigue", DS.colors.primary],
+    [jour, "Match", "Tu arrives frais", DS.colors.warning],
+    [(jour + 1) % 7, "Lendemain", "Repos ou mobilité légère", DS.colors.textDim],
+  ];
+  return (
+    <div style={{ fontFamily: "'Inter',sans-serif", color: DS.colors.textPrimary }}>
+      <div role="radiogroup" aria-label="Jour de match" style={{ display: "flex", gap: 6 }}>
+        {ordre.map(j => {
+          const on = jour === j;
+          return <button key={j} role="radio" aria-checked={on} aria-label={DAY_NAMES[j]} onClick={() => onChange(j)} style={{ flex: 1, height: 56, borderRadius: 16, border: `2px solid ${on ? DS.colors.warning : DS.colors.border}`, background: on ? DS.colors.warning : DS.colors.surface, color: on ? "#0B0B0C" : DS.colors.textPrimary, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer", padding: 0 }}>{DAY_OPTIONS.find(o => o.i === j).l}</button>;
+        })}
+      </div>
+      {jour != null && (
+        <div key={jour} style={{ background: DS.colors.surface, borderRadius: 24, boxShadow: DS.shadow.card, padding: "6px 18px", marginTop: 22 }}>
+          {autour.map(([j, t, d, c], i) => (
+            <div key={t} className="v-in" style={{ "--i": i, display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
+              <span style={{ width: 12, height: 12, borderRadius: 4, background: c, flexShrink: 0 }} />
+              <span style={{ flex: 1 }}>
+                <b style={{ display: "block", fontSize: 16, fontWeight: 800, color: t === "Match" ? DS.colors.textPrimary : undefined }}>{t}</b>
+                <span style={{ fontSize: 14, color: DS.colors.textSec }}>{d}</span>
+              </span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: t === "Match" ? ac : DS.colors.textSec, textTransform: "capitalize" }}>{DAY_NAMES[j]}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChoixDate({ jours, onChange }) {
+  const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
   const semaines = Math.max(1, Math.round(jours / 7));
   const phases = phasesObjectif(semaines);
+  const date = isoDans(jours);
+  const pct = ((jours - 7) / 293) * 100;
+  return (
+    <div style={{ fontFamily: "'Inter',sans-serif", color: DS.colors.textPrimary }}>
+        <div className="v-in" style={{ "--i": 2, textAlign: "center", marginTop: 18 }}>
+          <div style={{ fontSize: 104, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontSize: 44, color: ac, marginRight: 2, letterSpacing: "-0.03em" }}>J-</span>{jours}
+          </div>
+          <p className="v-premiere" style={{ fontSize: 18, fontWeight: 700, marginTop: 6 }}>{dateLocale(date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <p style={{ fontSize: 14, color: DS.colors.textSec, marginTop: 2 }}>{semaines} semaine{semaines > 1 ? "s" : ""} pour te préparer</p>
+        </div>
+        <input className="v-range v-in" type="range" min="7" max="300" step="1" value={jours} aria-label="Date de ton objectif"
+          onChange={e => onChange(+e.target.value)}
+          style={{ "--i": 3, "--p": `${pct}%`, "--fond": DS.colors.surfaceHigh, "--bord": DS.colors.surface }} />
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: DS.colors.textDim, fontWeight: 600, marginTop: -4 }}><span>1 sem.</span><span>10 mois</span></div>
+        <div className="v-in" style={{ "--i": 4, display: "flex", gap: 4, marginTop: 22, height: 54 }}>
+          {phases.map(p => (
+            <div key={p.n} style={{ flex: `${p.w} 1 0`, background: p.c, borderRadius: 12, padding: "7px 8px", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", color: "#0B0B0C", fontSize: 11, fontWeight: 800, transition: "flex-grow 260ms var(--ease-out)" }}>
+              {p.w >= 2 && p.n}
+              {p.w >= 2 && <span style={{ display: "block", fontWeight: 600, opacity: 0.65, marginTop: 2, fontSize: 10 }}>{p.w} sem.</span>}
+            </div>
+          ))}
+        </div>
+    </div>
+  );
+}
+
+// Le résultat est montré sans être livré : jours et phases sont les vrais, le contenu des séances reste flou
+function SemaineFloue({ jours, match }) {
+  const JOURS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  const largeurs = [[72, 48], [58, 66], [80, 40], [64, 54], [70, 44]];
+  return (
+    <div className="v-in" style={{ "--i": 4, position: "relative", marginTop: 18, background: DS.colors.surface, borderRadius: 24, boxShadow: DS.shadow.card, padding: "16px 16px 4px" }}>
+      <p style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.01em", marginBottom: 4 }}>Ta 1re semaine</p>
+      {[...(jours || []), ...(match != null ? [match] : [])].sort((a, b) => (a + 6) % 7 - (b + 6) % 7).map((j, i) => j === match ? (
+        <div key="match" style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
+          <b style={{ width: 78, flexShrink: 0, fontSize: 14 }}>{JOURS[j]}</b>
+          <span style={{ padding: "5px 12px", borderRadius: 99, background: DS.colors.warning, color: "#0B0B0C", fontSize: 13, fontWeight: 800 }}>{motsSport().Nom}</span>
+        </div>
+      ) : (
+        <div key={j} style={{ display: "flex", alignItems: "center", gap: 14, padding: "12px 0", borderTop: i ? `1px solid ${DS.colors.border}` : "none" }}>
+          <b style={{ width: 78, flexShrink: 0, fontSize: 14 }}>{JOURS[j % 7]}</b>
+          <div aria-hidden="true" style={{ flex: 1, filter: "blur(5px)" }}>
+            {largeurs[i % 5].map((l, k) => <div key={k} style={{ width: `${l}%`, height: k ? 9 : 12, borderRadius: 6, marginTop: k ? 8 : 0, background: k ? DS.colors.textDim : DS.colors.primary }} />)}
+          </div>
+          <svg aria-label="À débloquer" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={DS.colors.textSec} strokeWidth="2.2" strokeLinecap="round"><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// depart : le questionnaire a déjà demandé l'objectif et la date, on commence à la construction du plan
+function ObjectifScreen({ initial, onboardingData, edition, depart, connecte, onDone, onBack }) {
+  const ac = DS.colors.isDark ? DS.colors.primary : DS.colors.primaryDark;
+  const [etape, setEtape] = useState(depart ? 2 : 0);
+  const [type, setType] = useState(initial?.type || "match");
+  const [jours, setJours] = useState(() => { const j = initial?.date && joursAvant(initial.date); return j >= 7 && j <= 300 ? j : 84; });
+  const [ouvert, setOuvert] = useState(!!(depart && initial?.open));
+  const semaines = Math.max(1, Math.round(jours / 7));
+  const regulier = type === "regulier";
+  const jourMatch = onboardingData?.rythme?.match ?? null;
+  const phases = phasesObjectif(semaines, type);
   const date = isoDans(jours);
   const c = CIBLES[type];
   const freq = onboardingData?.frequence || 3;
@@ -6495,52 +6424,20 @@ function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
       <p className="v-in" style={sur}>Ton objectif</p>
       <h1 className="v-in" style={{ ...titre, "--i": 1 }}>Qu'est-ce que<br />tu <span style={{ color: ac }}>prépares ?</span></h1>
       <p className="v-in" style={{ "--i": 2, color: DS.colors.textSec, fontSize: 15, lineHeight: 1.45 }}>Tout ton plan sera construit pour ce moment-là.</p>
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 22 }}>
-        {Object.entries(CIBLES).map(([k, g], i) => {
-          const on = type === k;
-          return (
-            <button key={k} className={`v-in v-cible ${on ? "on" : ""}`} onClick={() => setType(k)} style={{ "--i": i + 3, background: DS.colors.surface, border: `2px solid ${on ? DS.colors.primary : "transparent"}`, boxShadow: DS.shadow.card, color: DS.colors.textPrimary }}>
-              <span className="v-cible-ic" style={{ background: on ? DS.colors.primary : DS.colors.surfaceHigh }}>{g.ic}</span>
-              <span style={{ position: "relative", textAlign: "left" }}>
-                <b style={{ display: "block", fontSize: 16, fontWeight: 800 }}>{g.t}</b>
-                <span style={{ fontSize: 13, color: DS.colors.textSec }}>{g.s}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <div style={{ marginTop: 22 }}><ChoixCible type={type} onChange={setType} /></div>
       <div style={{ flex: 1, minHeight: 18 }} />
-      <PrimaryButton onClick={() => setEtape(1)} style={{ height: 58 }}>Continuer →</PrimaryButton>
+      <PrimaryButton onClick={() => { if (regulier) { setJours(84); setOuvert(true); } setEtape(regulier ? 2 : 1); }} style={{ height: 58 }}>Continuer →</PrimaryButton>
     </div>
   );
 
   if (etape === 1) {
-    const pct = ((jours - 7) / 293) * 100;
     return (
       <div key="date" style={cadre}>
         <Bloom />
         <button onClick={() => setEtape(0)} style={{ alignSelf: "flex-start", background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 12, padding: 0 }}>← Retour</button>
         <p className="v-in" style={sur}>{c.ic} {c.t}</p>
         <h1 className="v-in" style={{ ...titre, "--i": 1 }}>C'est pour <span style={{ color: ac }}>quand ?</span></h1>
-        <div className="v-in" style={{ "--i": 2, textAlign: "center", marginTop: 18 }}>
-          <div style={{ fontSize: 104, fontWeight: 900, letterSpacing: "-0.05em", lineHeight: 0.95, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ fontSize: 44, color: ac, marginRight: 2, letterSpacing: "-0.03em" }}>J-</span>{jours}
-          </div>
-          <p className="v-premiere" style={{ fontSize: 18, fontWeight: 700, marginTop: 6 }}>{dateLocale(date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</p>
-          <p style={{ fontSize: 14, color: DS.colors.textSec, marginTop: 2 }}>{semaines} semaine{semaines > 1 ? "s" : ""} pour te préparer</p>
-        </div>
-        <input className="v-range v-in" type="range" min="7" max="300" step="1" value={jours} aria-label="Date de ton objectif"
-          onChange={e => setJours(+e.target.value)}
-          style={{ "--i": 3, "--p": `${pct}%`, "--fond": DS.colors.surfaceHigh, "--bord": DS.colors.surface }} />
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: DS.colors.textDim, fontWeight: 600, marginTop: -4 }}><span>1 sem.</span><span>10 mois</span></div>
-        <div className="v-in" style={{ "--i": 4, display: "flex", gap: 4, marginTop: 22, height: 54 }}>
-          {phases.map(p => (
-            <div key={p.n} style={{ flex: `${p.w} 1 0`, background: p.c, borderRadius: 12, padding: "7px 8px", minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", color: "#0B0B0C", fontSize: 11, fontWeight: 800, transition: "flex-grow 260ms var(--ease-out)" }}>
-              {p.w >= 2 && p.n}
-              {p.w >= 2 && <span style={{ display: "block", fontWeight: 600, opacity: 0.65, marginTop: 2, fontSize: 10 }}>{p.w} sem.</span>}
-            </div>
-          ))}
-        </div>
+        <ChoixDate jours={jours} onChange={setJours} />
         <button onClick={() => { setJours(84); setOuvert(true); setEtape(2); }} style={{ marginTop: 12, padding: 10, background: "none", border: "none", color: DS.colors.textSec, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>Je n'ai pas encore de date</button>
         <div style={{ flex: 1, minHeight: 18 }} />
         <PrimaryButton onClick={() => { setOuvert(false); setEtape(2); }} style={{ height: 58 }}>Construire mon plan →</PrimaryButton>
@@ -6559,9 +6456,11 @@ function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
   return (
     <div key="plan" style={cadre}>
       <Bloom echelle={1.1} />
-      <p className="v-in" style={sur}>Ton plan est prêt</p>
-      <h1 className="v-in" style={{ ...titre, "--i": 1 }}>{ouvert ? "Prêt dans" : "Prêt pour le"}<br /><span style={{ color: ac }}>{ouvert ? "12 semaines" : dateLongue(date)}</span></h1>
-      <p className="v-in" style={{ "--i": 2, color: DS.colors.textSec, fontSize: 15, lineHeight: 1.45 }}>{ouvert ? "Tu pourras ajouter ta date à tout moment : le plan se recalcule." : `Chaque semaine d'ici ${c.fin} a un rôle précis.`}</p>
+      {depart
+        ? <h1 className="v-in" style={{ ...titre, fontSize: 32, textTransform: "none", margin: "0 0 8px" }}>{regulier ? <>Ton plan pour être frais <span style={{ color: ac }}>{jourMatch != null ? `chaque ${DAY_NAMES[jourMatch]}` : "à chaque match"}</span></> : <>Ton plan de <span style={{ color: ac }}>{semaines} semaine{semaines > 1 ? "s" : ""}</span>{ouvert ? "" : <> pour le <span style={{ color: ac }}>{dateLongue(date)}</span></>}</>} est prêt</h1>
+        : <><p className="v-in" style={sur}>Ton plan est prêt</p>
+      <h1 className="v-in" style={{ ...titre, "--i": 1 }}>{regulier ? "Frais à" : ouvert ? "Prêt dans" : "Prêt pour le"}<br /><span style={{ color: ac }}>{regulier ? "chaque match" : ouvert ? "12 semaines" : dateLongue(date)}</span></h1></>}
+      <p className="v-in" style={{ "--i": 2, color: DS.colors.textSec, fontSize: 15, lineHeight: 1.45 }}>{regulier ? "Tes séances se calent autour de ton match : courtes la veille, légères le lendemain, plus lourdes au milieu." : ouvert ? "Tu pourras ajouter ta date à tout moment : le plan se recalcule." : `Chaque semaine d'ici ${c.fin} a un rôle précis.`}</p>
       <div className="v-in" style={{ "--i": 3, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 16 }}>
         {[[semaines, "semaines"], [semaines * freq, "séances"], [phases.length, "phases"]].map(([v, l]) => (
           <div key={l} style={{ background: DS.colors.surface, borderRadius: 18, padding: "12px 6px", textAlign: "center", boxShadow: DS.shadow.card }}>
@@ -6570,6 +6469,7 @@ function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
           </div>
         ))}
       </div>
+      {depart && <SemaineFloue jours={onboardingData?.jours} match={jourMatch} />}
       <div className="v-timeline" style={{ "--fond": DS.colors.surfaceHigh, marginTop: 20 }}>
         {phases.map((p, i) => {
           const a = debut, b = debut + p.w - 1; debut = b + 1;
@@ -6586,14 +6486,26 @@ function ObjectifScreen({ initial, onboardingData, edition, onDone, onBack }) {
           <p style={{ fontSize: 13, color: DS.colors.textSec, marginTop: 2, paddingLeft: 2 }}>{ouvert ? "Nouveau test et nouveau plan" : "Jour J : tu arrives prêt"}</p>
         </div>
       </div>
-      <p style={{ fontSize: 12, color: DS.colors.textSec, marginBottom: 14, lineHeight: 1.45 }}>Tes premières séances se créent juste après. Les suivantes se génèrent au fur et à mesure, selon tes résultats.</p>
-      <PrimaryButton onClick={() => onDone({ type, date, open: ouvert, debut: new Date().toISOString() })} style={{ height: 58 }}>{edition ? "Enregistrer mon plan" : lireInvitation() ? "Continuer →" : "Voir mon plan →"}</PrimaryButton>
+      <p style={{ fontSize: 12, color: DS.colors.textSec, marginBottom: 14, lineHeight: 1.45 }}>{depart && !lireInvitation() ? "Le détail de tes séances se crée dès que tu débloques ton plan, puis s'ajuste à tes résultats." : "Tes premières séances se créent juste après. Les suivantes se génèrent au fur et à mesure, selon tes résultats."}</p>
+      <div style={depart ? { position: "sticky", bottom: 0, zIndex: 5, margin: "0 -22px -24px", padding: "20px 22px 24px", background: fonduBas() } : undefined}>
+      <PrimaryButton onClick={() => onDone({ type, date, open: ouvert, ...(regulier ? { match: jourMatch } : {}), debut: new Date().toISOString() })} style={{ height: 58 }}>{edition ? "Enregistrer mon plan" : lireInvitation() ? "Continuer →" : connecte ? "Débloquer mon plan" : "Sauvegarder mon plan"}</PrimaryButton>
+      </div>
     </div>
   );
 }
 
+// Prochain match : le jour habituel (sauf semaine sans match) ou un match ajouté à la main
+function prochainMatch(rythme, matchs) {
+  const dates = (matchs || []).map(m => String(m.date_match || "").slice(0, 10));
+  for (let i = 0; i <= 21; i++) {
+    const d = new Date(Date.now() + i * JOUR_MS);
+    if (dates.includes(isoDe(d)) || (rythme?.match === d.getDay() && !lireLocal(cleSemaine(d))?.sansCompet)) return { jours: i, date: isoDe(d) };
+  }
+  return null;
+}
+
 // ── Carte du tableau de bord ──
-function MissionCard({ cible, onEdit, onBilan }) {
+function MissionCard({ cible, rythme, matchs, onEdit, onBilan }) {
   if (!cible?.date) return (
     <button onClick={onEdit} className="v-mission" style={{ width: "100%", textAlign: "left", border: "none", cursor: "pointer" }}>
       <span className="v-mission-lab">🎯 TON OBJECTIF</span>
@@ -6612,13 +6524,14 @@ function MissionCard({ cible, onEdit, onBilan }) {
   );
   const etat = etatPlan(cible);
   const suivante = etat.phases[etat.index + 1];
+  const match = cible.type === "regulier" ? prochainMatch(rythme || { match: cible.match }, matchs) : null;
   return (
     <div className="v-mission" onClick={onEdit} style={{ cursor: "pointer" }}>
-      <div className="v-mission-lab">{c.ic} {cible.open ? "TON CAP" : "TON OBJECTIF"}</div>
+      <div className="v-mission-lab">{c.ic} {match ? "PROCHAIN MATCH" : cible.open ? "TON CAP" : "TON OBJECTIF"}</div>
       <div style={{ fontSize: 66, fontWeight: 900, letterSpacing: "-0.04em", lineHeight: 1, marginTop: 8, fontVariantNumeric: "tabular-nums", color: "#fff" }}>
-        <span style={{ fontSize: 28, color: "#9BE84F", marginRight: 2 }}>J-</span>{j}
+        {match?.jours === 0 ? "Jour J" : <><span style={{ fontSize: 28, color: "#9BE84F", marginRight: 2 }}>J-</span>{match ? match.jours : j}</>}
       </div>
-      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{cible.open ? `${etat.total} semaines de préparation` : `${c.t} · ${dateLongue(cible.date)}`}</div>
+      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{match ? dateLocale(match.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, l => l.toUpperCase()) : cible.open ? `${etat.total} semaines de préparation` : `${c.t} · ${dateLongue(cible.date)}`}</div>
       <div style={{ display: "flex", gap: 4, marginTop: 18 }}>
         {etat.phases.map((p, i) => (
           <div key={p.n} style={{ flex: `${p.w} 1 0`, height: 8, borderRadius: 99, background: "rgba(255,255,255,0.14)", overflow: "hidden" }}>
@@ -7483,8 +7396,8 @@ function AceScreen({ user, isPro, onAbonnement, sport, cible, matchs, programme,
         context: {
           sport,
           niveau: dj.niveau || programme?.niveau,
-          objectif: cible?.date ? `${(CIBLES[cible.type] || CIBLES.perso).t}, le ${dateLongue(cible.date)}` : "",
-          jours_avant: cible?.date ? joursAvant(cible.date) : null,
+          objectif: !cible?.date ? "" : cible.type === "regulier" ? `Être frais à chaque match${dj.rythme?.match != null ? `, le ${DAY_NAMES[dj.rythme.match]}` : ""}` : `${(CIBLES[cible.type] || CIBLES.perso).t}${cible.open ? "" : `, le ${dateLongue(cible.date)}`}`,
+          jours_avant: cible?.type === "regulier" ? prochainMatch(dj.rythme, matchs)?.jours ?? null : cible?.date && !cible.open ? joursAvant(cible.date) : null,
           matchs: (matchs || []).map(m => m.date_match),
           semaine: programme?.semaine_courante,
           total_semaines: programme?.total_semaines,
@@ -7748,6 +7661,62 @@ export default function VoltraApp() {
   const [paidPlan, setPaidPlan] = useState(null);
   const [paidEssai, setPaidEssai] = useState(true);
   const [apresSeanceOfferte, setApresSeanceOfferte] = useState(false);
+  const [offreOuverte, setOffreOuverte] = useState(false);
+
+  // Le programme se crée une fois l'essai, l'abonnement ou l'invitation actif. Sinon : la page d'abonnement.
+  const creerOuPayer = (ob, acces) => {
+    setOnboardingData(ob);
+    setSportActif(ob.sport);
+    if (ob.cible) setCibleEtat(ob.cible);
+    if (acces) { startGeneration(ob); setScreen("programme-generating"); }
+    else { setPricingRetour(false); setScreen("pricing"); }
+  };
+  const estPro = async (id) => (await supabase.from("profiles").select("is_pro").eq("id", id).maybeSingle()).data?.is_pro === true;
+
+  // Après la connexion : par e-mail, ou au retour de Google et Apple
+  const apresConnexion = async (u, infos, reponses) => {
+    setUser(u);
+    userRef.current = u;
+    const invite = await essayerInvitation();
+    let ob = reponses || null;
+    const { data: progs } = await supabase.from("programmes").select("id").eq("user_id", u.id).limit(1);
+    if (progs?.length) {
+      // Compte existant : il retrouve son programme, même s'il a refait le questionnaire avant de se connecter
+      ob = null;
+      setOnboardingData(null);
+      setCibleEtat(null);
+    } else if (!ob && u.user_metadata?.onboarding) {
+      // Email confirmé dans un autre onglet/appareil : on reprend les réponses gardées avec le compte
+      ob = u.user_metadata.onboarding;
+    }
+    if (ob) {
+      // Gardées avec le compte : la page Stripe recharge l'app, il faut les retrouver au retour
+      await supabase.auth.updateUser({ data: { onboarding: ob, ...(ob.cible ? { cible: ob.cible } : {}) } });
+      await supabase.from("profiles").upsert({ id: u.id, sport: ob.sport, poids: ob.poids || null, age: ob.age || null, taille: ob.taille || null }, { onConflict: "id" });
+    }
+    // analytics : création de compte (code validé, ou lien de confirmation suivi de la 1re connexion)
+    if (infos?.nouveauCompte || (authConfirmation && !progs?.length)) {
+      identifier(u.id, { sport: ob?.sport || null, niveau: ob?.niveau || null, objectif: ob?.cible?.type || ob?.objectif || null });
+      suivre("signup_completed", { sport: ob?.sport || null });
+    }
+    if (ob) creerOuPayer(ob, invite || await estPro(u.id));
+    else setScreen(progs && !progs.length ? "onboarding" : "app");
+  };
+
+  // Session déjà ouverte : le tableau de bord, sauf si le plan attend encore d'être débloqué
+  const ouvrirSession = async (u, annule) => {
+    const { data: progs, error } = await supabase.from("programmes").select("id").eq("user_id", u.id).limit(1);
+    if (annule) setOffreOuverte(true);
+    if (error) return setScreen("app");
+    if (progs.length) {
+      if (annule && !(await estPro(u.id))) { setPricingRetour(true); return setScreen("pricing"); }
+      return setScreen("app");
+    }
+    const acces = await essayerInvitation() || await estPro(u.id);
+    const ob = u.user_metadata?.onboarding;
+    if (ob) creerOuPayer(ob, acces);
+    else setScreen("onboarding");
+  };
   const [cycleComplete, setCycleComplete] = useState(false);
 
   useEffect(() => {
@@ -7845,6 +7814,7 @@ export default function VoltraApp() {
       @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       @keyframes fillCircle { from { stroke-dashoffset: 276; } to { stroke-dashoffset: 0; } } @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       @keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      @keyframes v-fondu { from { opacity: 0; } }
       @keyframes fadeIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
       @keyframes splashPulse { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 20px rgba(0,255,135,0.5)); } 50% { transform: scale(1.08); filter: drop-shadow(0 0 40px rgba(0,255,135,0.8)); } }
       @keyframes celebrate { from { transform: scale(0.8) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }
@@ -7950,6 +7920,12 @@ export default function VoltraApp() {
           else if (++essais < 15) setTimeout(verifierPro, 2000);
         };
         verifierPro();
+        // Premier abonnement : le programme se crée maintenant, avec les réponses gardées sur le compte
+        supabase.from("programmes").select("*").eq("user_id", uid).eq("statut", "actif").order("created_at", { ascending: false }).limit(1).then(({ data, error }) => {
+          const ob = userRef.current?.user_metadata?.onboarding;
+          if (data?.length) setProgrammeActif(data[0]);
+          else if (!error && ob) { setOnboardingData(ob); setSportActif(ob.sport); startGeneration(ob); }
+        });
         return;
       }
       if (recuperationMdp) {
@@ -7957,6 +7933,19 @@ export default function VoltraApp() {
         setScreen("auth");
         return;
       }
+      // Retour de Google ou Apple
+      const attente = reprendreAttente();
+      if (attente) {
+        confirmationEmail = null;
+        window.history.replaceState({}, document.title, window.location.pathname);
+        const u = userRef.current;
+        if (u) { apresConnexion(u, { nouveauCompte: Date.now() - new Date(u.created_at) < 5 * 60000 }, attente.onboarding); return; }
+        if (attente.onboarding) { setOnboardingData(attente.onboarding); setSportActif(attente.onboarding.sport); setCibleEtat(attente.onboarding.cible); }
+        setScreen("auth");
+        return;
+      }
+      const annule = params.get("annule") === "1";
+      if (annule) window.history.replaceState({}, document.title, window.location.pathname);
       if (confirmationEmail) {
         // Vient du lien de confirmation d'email → page de connexion, même si l'onboarding n'a pas été fait sur cet appareil
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -7973,9 +7962,10 @@ export default function VoltraApp() {
         setAppTheme(theme);
         setThemeChosen(true);
         try { localStorage.setItem("voltra_theme", theme); } catch {}
-        setScreen(userRef.current ? "app" : "welcome");
+        if (userRef.current) ouvrirSession(userRef.current, annule);
+        else setScreen("welcome");
       } else if (userRef.current) {
-        setScreen("app");
+        ouvrirSession(userRef.current, annule);
       } else if (isConfirmed || hasToken) {
         // Vient de la confirmation email → aller à la connexion
         setScreen("auth");
@@ -8096,70 +8086,23 @@ export default function VoltraApp() {
     onContinue={() => setScreen("app")}
     onTests={() => { setOuvrirTests(true); setScreen("app"); }}
   />;
-  if (screen === "auth") return <AuthScreen confirmation={authConfirmation} onboardingData={onboardingData} onBack={onboardingData || authConfirmation ? null : () => setScreen("welcome")} onAuth={async (u, infos) => {
-    setUser(u);
-    userRef.current = u;
-    const invite = await essayerInvitation();
-    let ob = onboardingData;
-    const { data: progs } = await supabase.from("programmes").select("id").eq("user_id", u.id).limit(1);
-    if (progs?.length) {
-      // Compte existant : il retrouve son programme, même s'il a refait le questionnaire avant de se connecter
-      ob = null;
-      setOnboardingData(null);
-      setCibleEtat(null);
-    } else if (!ob && u.user_metadata?.onboarding) {
-      // Email confirmé dans un autre onglet/appareil : on reprend les réponses gardées avec le compte
-      ob = u.user_metadata.onboarding;
-      setOnboardingData(ob);
-      setSportActif(ob.sport);
-    }
-    // Sauvegarder le sport dans le profil
-    if (ob?.sport) {
-      await supabase.from("profiles").upsert({ id: u.id, sport: ob.sport, poids: ob.poids || null, age: ob.age || null, taille: ob.taille || null }, { onConflict: "id" });
-    }
-    if (ob?.cible) {
-      setCibleEtat(ob.cible);
-      supabase.auth.updateUser({ data: { cible: ob.cible } });
-    }
-    // analytics : création de compte (code validé, ou lien de confirmation suivi de la 1re connexion)
-    if (infos?.nouveauCompte || (authConfirmation && !progs?.length)) {
-      identifier(u.id, { sport: ob?.sport || null, niveau: ob?.niveau || null, objectif: ob?.cible?.type || ob?.objectif || null });
-      suivre("signup_completed", { sport: ob?.sport || null });
-    }
-    if (ob) {
-      // Toujours regenerer apres auth — maintenant on a une session valide
-      // Offre : le plan et la 1re séance sont offerts, le paiement vient après
-      setScreen("programme-generating");
-      startGeneration(ob);
-    } else if (progs && !progs.length) {
-      setScreen("onboarding");
-    } else {
-      setScreen("app");
-    }
-  }} />;
-  if (screen === "onboarding") return <OnboardingScreen onLogin={user ? null : () => setScreen("auth")} onComplete={(data, programme) => {
-    if (programme) setProgrammeActif(programme);
+  if (screen === "auth") return <AuthScreen confirmation={authConfirmation} onboardingData={onboardingData} onBack={onboardingData || authConfirmation ? null : () => setScreen("welcome")} onAuth={(u, infos) => apresConnexion(u, infos, onboardingData)} />;
+  if (screen === "onboarding") return <OnboardingScreen onLogin={user ? null : () => setScreen("auth")} onComplete={(data) => {
     setSportActif(data.sport);
     setOnboardingData(data);
+    setCibleEtat(data.cible);
     setScreen("objectif");
   }} />;
-  if (screen === "objectif") return <ObjectifScreen key={appTheme} initial={cible} onboardingData={onboardingData} onDone={(nouvelle) => {
-    setOnboardingData(d => ({ ...d, cible: nouvelle }));
-    setCibleEtat(nouvelle);
-    if (user) {
-      supabase.auth.updateUser({ data: { cible: nouvelle } });
-      startGeneration(onboardingData);
-      setScreen("programme-generating");
-    } else {
-      setScreen("auth");
-    }
+  if (screen === "objectif") return <ObjectifScreen key={appTheme} depart connecte={!!user} initial={onboardingData?.cible} onboardingData={onboardingData} onDone={() => {
+    if (user) apresConnexion(user, null, onboardingData);
+    else setScreen("auth");
   }} />;
-  if (screen === "objectif-edit") return <ObjectifScreen key={appTheme} edition initial={cible} onboardingData={{ frequence: programmeActif?.frequence }} onBack={() => setScreen("app")} onDone={(nouvelle) => {
+  if (screen === "objectif-edit") return <ObjectifScreen key={appTheme} edition initial={cible} onboardingData={{ frequence: programmeActif?.frequence, rythme: programmeActif?.data_json?.rythme }} onBack={() => setScreen("app")} onDone={(nouvelle) => {
     setCibleEtat(nouvelle);
     supabase.auth.updateUser({ data: { cible: nouvelle } });
     setScreen("app");
   }} />;
-if (screen === "pricing") return <PricingScreen key={appTheme} provenance={apresSeanceOfferte ? "apres_seance_offerte" : "app"} programme={programmeActif} user={user} cible={cible} invitationErreur={invitationErreur} seanceFaite={apresSeanceOfferte || seancesCount > 0} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => { setApresSeanceOfferte(false); setScreen("app"); } : null} />;
+if (screen === "pricing") return <PricingScreen key={appTheme} offreOuverte={offreOuverte} provenance={apresSeanceOfferte ? "apres_seance_offerte" : pricingRetour ? "app" : "onboarding"} programme={programmeActif} cible={cible} invitationErreur={invitationErreur} seanceFaite={apresSeanceOfferte || seancesCount > 0} onLogout={user ? handleLogout : null} onBack={pricingRetour ? () => { setApresSeanceOfferte(false); setOffreOuverte(false); setScreen("app"); } : null} />;
 
   return (
     <div key={`${appTheme}-${screen}`} style={{ maxWidth: 430, margin: "0 auto", position: "relative", minHeight: "100dvh" }}>

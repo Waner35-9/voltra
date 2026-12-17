@@ -3,7 +3,7 @@
 Générée automatiquement à chaque commit : ne pas modifier à la main.
 Pour lire un bloc : `sed -n 'début,finp' fichier`.
 
-## src/App.jsx (8368 lignes)
+## src/App.jsx (8311 lignes)
 
 Écrans : app, auth, cycle-complete, objectif, objectif-edit, onboarding, payment-success, pricing, programme-generating, splash, welcome
 Tables : avatars, exercices, invitations_utilisees, logs_performance, matchs, profiles, programmes, rappels, seances, tests_performance
@@ -60,230 +60,244 @@ Fonctions SQL : appliquer_deload, calculer_progression, check_deload_needed
 - MOCK_PROGRAM : 662-676
 - SPORT_EMOJIS : 677-681
 - OBJECTIFS_PAR_SPORT : 682-721
-- OBJECTIFS : 722-722
-- NIVEAUX : 723-723
-- PLANS : 724-731
-- getMuscleIcon : 732-787
-- getExerciceColor : 788-798
-- MOTIVATION : 799-803
-- getRandom : 804-808
-- RestTimer : 809-869
-- SEG : 870-870
-- SOL : 871-873
-- ik2 : 874-882
-- lerp : 883-883
-- lerpCible : 884-887
-- resoudre : 888-893
-- epauleDe : 894-896
-- cibleEntre : 897-902
-- calculerPose : 903-920
-- DEBOUT : 921-921
-- PEND : 922-922
-- construireMotif : 923-967
-- motifExercice : 968-985
-- ExerciseAnimation : 986-1083
-- poidsAnormal : 1084-1085
-- ChampSerie : 1086-1101
-- SeanceScreen : 1102-1710
-  - formatElapsed : 1156
-  - remplacerCourant : 1193
-  - sendCoachMessage : 1235
-  - handleSetComplete : 1292
-  - validerSerie : 1302
-  - handlePause : 1326
-- PaymentSuccessScreen : 1711-1774
-- ProgrammeGeneratingScreen : 1775-1902
-- CycleCompleteScreen : 1903-2006
-- WelcomeScreen : 2007-2098
-- SplashScreen : 2099-2137
-- LEGAL_EMAIL : 2138-2138
-- LEGAL_DATE : 2139-2140
-- LEGAL_SIRET : 2141-2141
-- LEGAL_STATUT : 2142-2142
-- LEGAL_MEDIATEUR : 2143-2143
-- LEGAL_DOCS : 2144-2192
-- LegalScreen : 2193-2222
-- CLE_CODE_EMAIL : 2223-2223
-- lireCodeEmail : 2224-2229
-- garderCodeEmail : 2230-2237
-- avecDelai : 2238-2243
-- AuthScreen : 2244-2538
-- POSTES_PAR_SPORT : 2539-2577
-- DOULEURS : 2578-2586
-- EQUIPEMENTS : 2587-2593
-- MATERIEL_LIEU : 2594-2609
-- CHARGES_MAISON : 2610-2612
-- MaterielLieu : 2613-2636
-- OnboardingScreen : 2637-3206
-  - getStepContent : 2660
-  - goNext : 2672
-  - getReactionMessage : 2694
-  - handleFinish : 2714
-  - retryGeneration : 2725
-  - skipGeneration : 2730
-  - toggleDouleur : 2736
-  - canNext : 2751
-- MESSAGES_INVITATION : 3207-3211
-- PricingScreen : 3212-3346
-- MatchsScreen : 3347-3491
-- DashboardScreen : 3492-3774
-- ecartTest : 3775-3779
-- minSec : 3780-3780
-- valeurTest : 3781-3781
-- semainesEntre : 3782-3783
-- AvantMaintenant : 3784-3837
-- ZONES_CORPS : 3838-3849
-- sansAccents : 3850-3852
-- zonesDepuisMuscles : 3853-3865
-- COULEURS_NIVEAU : 3866-3866
-- rgbNiveau : 3867-3875
-- ZONES_CARTE : 3876-3880
-- chargerImage : 3881-3886
-- peindreCorps : 3887-3944
-- CorpsIllustre : 3945-3966
-- ANCRES_ZONES : 3967-3973
-- NIVEAUX_CORPS : 3974-3975
-- SEUILS_FORCE : 3976-3981
-- SEUILS_VOLUME : 3982-3982
-- palier : 3983-3983
-- PERIODES_CORPS : 3984-3985
-- useSeriesCorps : 3986-4008
-- niveauxEntre : 4009-4028
-- lireSeries : 4029-4053
-- corpsPartage : 4054-4061
-- tNiveau : 4062-4063
-- CarteDuCorps : 4064-4141
-- PARTAGE_DUREE : 4142-4142
-- lisse : 4143-4143
-- entre : 4144-4145
-- dessinerCartePartage : 4146-4268
-- PartageProgression : 4269-4348
-- HistoriqueScreen : 4349-4618
-- callSubscription : 4619-4631
-- AVANTAGES_PRO : 4632-4642
-- SubscriptionScreen : 4643-4898
-- MaSalleScreen : 4899-4931
-- ProfilScreen : 4932-5399
-  - handleAvatarUpload : 4953
-  - openEdit : 5037
-  - memes : 5043
-  - saveEdit : 5047
-- JOUR_MS : 5400-5400
-- CIBLES : 5401-5406
-- dateLocale : 5407-5407
-- isoDans : 5408-5408
-- joursAvant : 5409-5409
-- dateLongue : 5410-5412
-- phasesObjectif : 5413-5429
-- etatPlan : 5430-5443
-- datesDeMatch : 5444-5450
-- adaptationDuJour : 5451-5464
-- cleExercice : 5465-5466
-- ressentisParExercice : 5467-5486
-- poidsLePlusProche : 5487-5494
-- appliquerRessenti : 5495-5510
-- exerciceDepuisFiche : 5511-5525
-- adapterSeance : 5526-5540
-- FORMES : 5541-5548
-- adaptationAvecForme : 5549-5555
-- seanceCourte : 5556-5563
-- Bloom : 5564-5568
-- PRISE_ADV : 5569-5569
-- COURSE : 5570-5576
-- DRIBBLE : 5577-5577
-- GARDE : 5578-5578
-- DIRECT_A : 5579-5579
-- SPORTS_GESTES : 5580-5696
-- J : 5697-5697
-- NAGE : 5698-5704
-- foulee : 5705-5706
-- FLECHE : 5707-5707
-- GARDE_BASSE : 5708-5941
-- poseGeste : 5942-5954
-- contour : 5955-5961
-- FORMES_CORPS : 5962-5977
-- TETE : 5978-5978
-- CHEVEUX : 5979-5979
-- CHAUSSURE : 5980-5980
-- PIED : 5981-5982
-- PEAUX : 5983-5983
-- GRIS_TISSU : 5984-5984
-- TENUES : 5985-6012
-- CorpsGeste : 6013-6112
-- GesteAnime : 6113-6249
-- SPORT_DU_GESTE : 6250-6253
-- OBJECTIF_DU_GESTE : 6254-6267
-- tuileSport : 6268-6268
-- trouverGeste : 6269-6273
-- basculerGeste : 6274-6278
-- fondGeste : 6279-6281
-- gainsChoisis : 6282-6284
-- GalerieSports : 6285-6308
-- ChoixSport : 6309-6322
-- ChoixGeste : 6323-6343
-- PartageGestes : 6344-6358
-- ApercuGeste : 6359-6385
-- GesteCard : 6386-6402
-- PLAN_DEBUT : 6403-6405
-- ConstructionPlan : 6406-6468
-- ObjectifScreen : 6469-6595
-- MissionCard : 6596-6637
-- isoDe : 6638-6638
-- lireLocal : 6639-6639
-- ecrireLocal : 6640-6641
-- cleApresCompet : 6642-6644
-- derniereCompet : 6645-6654
-- choixApresCompet : 6655-6661
-- blocCompensation : 6662-6670
-- adaptationApresCompet : 6671-6679
-- SEMAINE_CHARGEE : 6680-6680
-- plusLeger : 6681-6682
-- ApresCompetCard : 6683-6711
-- MATERIEL_DEPANNAGE : 6712-6722
-- MATERIEL_DEPANNAGE_SPORT : 6723-6731
-- genererDepannage : 6732-6741
-- DepannageChargement : 6742-6795
-- DepannageSheet : 6796-6849
-- SemaineCard : 6850-6920
-- TESTS_CATALOGUE : 6921-6941
-- TESTS_PAR_SPORT : 6942-6950
-- COLONNES_TEST : 6951-6952
-- TESTS_PAR_DISCIPLINE : 6953-6961
-- testsDuSport : 6962-6962
-- virgule : 6963-6963
-- INTERVALLE_TEST : 6964-6966
-- comparables : 6967-6972
-- useTests : 6973-6984
-- TestCard : 6985-7000
-- TestScreen : 7001-7077
-- dessinerSlide : 7078-7109
-- CarrouselScreen : 7110-7180
-- BottomNav : 7181-7210
-- FormeDuJour : 7211-7240
-- Interrupteur : 7241-7252
-- progresExercices : 7253-7264
-- virguleKg : 7265-7265
-- RESULTATS_MISSION : 7266-7271
-- BilanMissionScreen : 7272-7357
-- appelerFonction : 7358-7366
-- activerInvitation : 7367-7382
-- lundiCourant : 7383-7388
-- BilanSemaineCard : 7389-7433
-- questionsAce : 7434-7434
-- ACCUEIL_ACE : 7435-7436
-- AceScreen : 7437-7543
-- RappelsCard : 7544-7578
-- JETON_STOP_RAPPELS : 7579-7580
-- RappelsStopScreen : 7581-7600
-- VoltraApp : 7601-8368
-  - changerAbsentes : 7639
-  - chargerRessentis : 7644
-  - profilDeCharges : 7656
-  - remplacerExercice : 7669
-  - launchSeance : 7675
-  - startGeneration : 7732
-  - essayerInvitation : 7742
-  - handleLogout : 8003
+- OBJECTIFS : 722-723
+- NIVEAUX : 724-725
+- JOURS_ESSAI : 726-726
+- PLANS : 727-734
+- getMuscleIcon : 735-790
+- getExerciceColor : 791-801
+- MOTIVATION : 802-806
+- getRandom : 807-811
+- RestTimer : 812-872
+- SEG : 873-873
+- SOL : 874-876
+- ik2 : 877-885
+- lerp : 886-886
+- lerpCible : 887-890
+- resoudre : 891-896
+- epauleDe : 897-899
+- cibleEntre : 900-905
+- calculerPose : 906-923
+- DEBOUT : 924-924
+- PEND : 925-925
+- construireMotif : 926-970
+- motifExercice : 971-988
+- ExerciseAnimation : 989-1086
+- poidsAnormal : 1087-1088
+- ChampSerie : 1089-1104
+- SeanceScreen : 1105-1713
+  - formatElapsed : 1159
+  - remplacerCourant : 1196
+  - sendCoachMessage : 1238
+  - handleSetComplete : 1295
+  - validerSerie : 1305
+  - handlePause : 1329
+- PaymentSuccessScreen : 1714-1777
+- ProgrammeGeneratingScreen : 1778-1905
+- CycleCompleteScreen : 1906-2009
+- WelcomeScreen : 2010-2061
+- SplashScreen : 2062-2100
+- LEGAL_EMAIL : 2101-2101
+- LEGAL_DATE : 2102-2103
+- LEGAL_SIRET : 2104-2104
+- LEGAL_STATUT : 2105-2105
+- LEGAL_MEDIATEUR : 2106-2106
+- LEGAL_DOCS : 2107-2155
+- LegalScreen : 2156-2185
+- CLE_CODE_EMAIL : 2186-2186
+- lireCodeEmail : 2187-2192
+- garderCodeEmail : 2193-2200
+- avecDelai : 2201-2207
+- CLE_ONBOARDING_ATTENTE : 2208-2208
+- reprendreAttente : 2209-2215
+- ConnexionRapide : 2216-2246
+- AuthScreen : 2247-2542
+- POSTES_PAR_SPORT : 2543-2581
+- DOULEURS : 2582-2590
+- EQUIPEMENTS : 2591-2597
+- MATERIEL_LIEU : 2598-2613
+- CHARGES_MAISON : 2614-2616
+- MaterielLieu : 2617-2641
+- DOULEUR_DU_SPORT : 2642-2649
+- OnboardingScreen : 2650-3019
+  - getStepContent : 2671
+  - goNext : 2683
+  - getReactionMessage : 2705
+  - terminer : 2732
+  - toggleDouleur : 2737
+  - canNext : 2752
+- MESSAGES_INVITATION : 3020-3025
+- PRIX_RATTRAPAGE : 3026-3027
+- PricingScreen : 3028-3150
+- MatchsScreen : 3151-3295
+- DashboardScreen : 3296-3578
+- ecartTest : 3579-3583
+- minSec : 3584-3584
+- valeurTest : 3585-3585
+- semainesEntre : 3586-3587
+- AvantMaintenant : 3588-3641
+- ZONES_CORPS : 3642-3653
+- sansAccents : 3654-3656
+- zonesDepuisMuscles : 3657-3669
+- COULEURS_NIVEAU : 3670-3670
+- rgbNiveau : 3671-3679
+- ZONES_CARTE : 3680-3684
+- chargerImage : 3685-3690
+- peindreCorps : 3691-3748
+- CorpsIllustre : 3749-3770
+- ANCRES_ZONES : 3771-3777
+- NIVEAUX_CORPS : 3778-3779
+- SEUILS_FORCE : 3780-3785
+- SEUILS_VOLUME : 3786-3786
+- palier : 3787-3787
+- PERIODES_CORPS : 3788-3789
+- useSeriesCorps : 3790-3812
+- niveauxEntre : 3813-3832
+- lireSeries : 3833-3857
+- corpsPartage : 3858-3865
+- tNiveau : 3866-3867
+- CarteDuCorps : 3868-3945
+- PARTAGE_DUREE : 3946-3946
+- lisse : 3947-3947
+- entre : 3948-3949
+- dessinerCartePartage : 3950-4072
+- PartageProgression : 4073-4152
+- HistoriqueScreen : 4153-4422
+- callSubscription : 4423-4435
+- AVANTAGES_PRO : 4436-4446
+- SubscriptionScreen : 4447-4702
+- MaSalleScreen : 4703-4735
+- ProfilScreen : 4736-5203
+  - handleAvatarUpload : 4757
+  - openEdit : 4841
+  - memes : 4847
+  - saveEdit : 4851
+- JOUR_MS : 5204-5205
+- joueChaqueSemaine : 5206-5206
+- CIBLES : 5207-5213
+- dateLocale : 5214-5214
+- isoDans : 5215-5215
+- joursAvant : 5216-5216
+- dateLongue : 5217-5219
+- phasesObjectif : 5220-5245
+- etatPlan : 5246-5259
+- datesDeMatch : 5260-5266
+- adaptationDuJour : 5267-5280
+- cleExercice : 5281-5282
+- ressentisParExercice : 5283-5302
+- poidsLePlusProche : 5303-5310
+- appliquerRessenti : 5311-5326
+- exerciceDepuisFiche : 5327-5341
+- adapterSeance : 5342-5356
+- FORMES : 5357-5364
+- adaptationAvecForme : 5365-5371
+- seanceCourte : 5372-5379
+- Bloom : 5380-5384
+- PRISE_ADV : 5385-5385
+- COURSE : 5386-5392
+- DRIBBLE : 5393-5393
+- GARDE : 5394-5394
+- DIRECT_A : 5395-5395
+- SPORTS_GESTES : 5396-5512
+- J : 5513-5513
+- NAGE : 5514-5520
+- foulee : 5521-5522
+- FLECHE : 5523-5523
+- GARDE_BASSE : 5524-5757
+- poseGeste : 5758-5770
+- contour : 5771-5777
+- FORMES_CORPS : 5778-5793
+- TETE : 5794-5794
+- CHEVEUX : 5795-5795
+- CHAUSSURE : 5796-5796
+- PIED : 5797-5798
+- PEAUX : 5799-5799
+- GRIS_TISSU : 5800-5800
+- TENUES : 5801-5828
+- CorpsGeste : 5829-5928
+- GesteAnime : 5929-6065
+- SPORT_DU_GESTE : 6066-6069
+- OBJECTIF_DU_GESTE : 6070-6083
+- tuileSport : 6084-6084
+- trouverGeste : 6085-6089
+- basculerGeste : 6090-6094
+- fondGeste : 6095-6097
+- gainsChoisis : 6098-6100
+- GalerieSports : 6101-6124
+- ChoixSport : 6125-6138
+- ChoixGeste : 6139-6159
+- PartageGestes : 6160-6174
+- ApercuGeste : 6175-6201
+- GesteCard : 6202-6218
+- PLAN_DEBUT : 6219-6221
+- ConstructionPlan : 6222-6284
+- ChoixCible : 6285-6304
+- ChoixJourMatch : 6305-6338
+- ChoixDate : 6339-6370
+- SemaineFloue : 6371-6395
+- ObjectifScreen : 6396-6497
+- prochainMatch : 6498-6507
+- MissionCard : 6508-6550
+- isoDe : 6551-6551
+- lireLocal : 6552-6552
+- ecrireLocal : 6553-6554
+- cleApresCompet : 6555-6557
+- derniereCompet : 6558-6567
+- choixApresCompet : 6568-6574
+- blocCompensation : 6575-6583
+- adaptationApresCompet : 6584-6592
+- SEMAINE_CHARGEE : 6593-6593
+- plusLeger : 6594-6595
+- ApresCompetCard : 6596-6624
+- MATERIEL_DEPANNAGE : 6625-6635
+- MATERIEL_DEPANNAGE_SPORT : 6636-6644
+- genererDepannage : 6645-6654
+- DepannageChargement : 6655-6708
+- DepannageSheet : 6709-6762
+- SemaineCard : 6763-6833
+- TESTS_CATALOGUE : 6834-6854
+- TESTS_PAR_SPORT : 6855-6863
+- COLONNES_TEST : 6864-6865
+- TESTS_PAR_DISCIPLINE : 6866-6874
+- testsDuSport : 6875-6875
+- virgule : 6876-6876
+- INTERVALLE_TEST : 6877-6879
+- comparables : 6880-6885
+- useTests : 6886-6897
+- TestCard : 6898-6913
+- TestScreen : 6914-6990
+- dessinerSlide : 6991-7022
+- CarrouselScreen : 7023-7093
+- BottomNav : 7094-7123
+- FormeDuJour : 7124-7153
+- Interrupteur : 7154-7165
+- progresExercices : 7166-7177
+- virguleKg : 7178-7178
+- RESULTATS_MISSION : 7179-7184
+- BilanMissionScreen : 7185-7270
+- appelerFonction : 7271-7279
+- activerInvitation : 7280-7295
+- lundiCourant : 7296-7301
+- BilanSemaineCard : 7302-7346
+- questionsAce : 7347-7347
+- ACCUEIL_ACE : 7348-7349
+- AceScreen : 7350-7456
+- RappelsCard : 7457-7491
+- JETON_STOP_RAPPELS : 7492-7493
+- RappelsStopScreen : 7494-7513
+- VoltraApp : 7514-8311
+  - changerAbsentes : 7552
+  - chargerRessentis : 7557
+  - profilDeCharges : 7569
+  - remplacerExercice : 7582
+  - launchSeance : 7588
+  - startGeneration : 7645
+  - essayerInvitation : 7655
+  - creerOuPayer : 7667
+  - estPro : 7674
+  - apresConnexion : 7677
+  - ouvrirSession : 7707
+  - handleLogout : 7993
 
 ## src/Auth.jsx (119 lignes)
 
@@ -496,11 +510,15 @@ Secrets lus (noms seulement) : RAPPELS_SECRET, RESEND_API_KEY, STRIPE_SECRET_KEY
 - contenuEssai : 67-100
 - contenuEmail : 101-261
 
-## supabase/functions/stripe-checkout/index.ts (109 lignes)
+## supabase/functions/stripe-checkout/index.ts (130 lignes)
 
 Secrets lus (noms seulement) : STRIPE_SECRET_KEY, SUPABASE_ANON_KEY, SUPABASE_URL
 
-- json : 10-109
+- json : 10-23
+- JOURS_ESSAI : 24-27
+- COUPON_RATTRAPAGE : 28-29
+- lireStripe : 30-37
+- aDejaEteAbonne : 38-130
 
 ## supabase/functions/stripe-portal/index.ts (187 lignes)
 
@@ -515,10 +533,10 @@ Secrets lus (noms seulement) : RESEND_API_KEY, STRIPE_SECRET_KEY, SUPABASE_ANON_
 - euros : 50-52
 - envoyerAccuseRetractation : 53-187
 
-## supabase/functions/stripe-webhook/index.ts (155 lignes)
+## supabase/functions/stripe-webhook/index.ts (160 lignes)
 
 Tables : profiles
 Secrets lus (noms seulement) : RESEND_API_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL
 
 - verifyStripeSignature : 10-38
-- envoyerRappelEssai : 39-155
+- envoyerRappelEssai : 39-160

@@ -1,19 +1,23 @@
 # Parcours et écrans
 
 ## Nouveau visiteur
-splash → accueil (`WelcomeScreen`) → questionnaire (`OnboardingScreen`) → objectif (`ObjectifScreen`) → compte (`AuthScreen`) → génération → tableau de bord, avec la 1re séance offerte. À la fin de cette séance : page d'abonnement (`PricingScreen`) → Stripe → `payment-success`.
+splash → accueil (`WelcomeScreen`, la douleur d'abord) → questionnaire (`OnboardingScreen`, avec objectif et date) → construction et plan flouté (`ObjectifScreen`, `depart`) → compte (`AuthScreen`, « Sauvegarde ton plan ») → page d'abonnement (`PricingScreen`) → Stripe → `payment-success` → génération. Le programme IA n'est créé qu'une fois l'essai, l'abonnement ou l'invitation actif : avant, on montre seulement ce qui est vraiment calculé (semaines, phases, jours).
+Les réponses sont gardées dans `user_metadata.onboarding` : connecté sans programme ni Pro, on retombe sur la page d'abonnement.
+Google et Apple (`ConnexionRapide`) : boutons visibles seulement si la connexion est activée dans Supabase. Les réponses attendent dans `voltra_onboarding_attente` (30 min) pendant l'aller-retour.
 Le thème suit le réglage du téléphone au premier lancement (plus d'écran de choix), modifiable dans le profil. Âge, taille et poids sont sur un seul écran « Ton profil ».
-Le questionnaire commence par « Choisis ton geste » : sport parmi 12 (`ChoixSport`, les arts martiaux donnent directement la discipline), 1 geste en priorité + 1 en bonus (`ChoixGeste`), puis 3 gains concrets (`ApercuGeste`, sans nom d'exercice : choix de Waner). Le geste s'affiche sur le tableau de bord (`GesteCard`) et se change dans le profil, ce qui recrée le programme.
+Basket, foot, rugby, tennis : l'objectif par défaut est « Mes matchs, chaque semaine » (`cible.type = "regulier"`, sans date, choix de Waner). On demande alors le jour de match (`rythme.match`) à la place de la date, et le tableau de bord affiche le prochain match (`prochainMatch`). Une grande date reste possible.
+Accueil : phrase valable pour tous les sports ; la douleur propre au sport (`DOULEUR_DU_SPORT`) vient juste après le choix du sport.
+Ordre du questionnaire : sport, objectif, date, point faible (le geste), gains, poste, douleurs, équipement, club, rythme, profil. Sport parmi 12 (`ChoixSport`, les arts martiaux donnent directement la discipline), 1 geste en priorité + 1 en bonus (`ChoixGeste`), puis 3 gains concrets (`ApercuGeste`, sans nom d'exercice : choix de Waner). Le geste s'affiche sur le tableau de bord (`GesteCard`) et se change dans le profil, ce qui recrée le programme.
 
 ## Utilisateur existant
-- Session enregistrée : tableau de bord directement.
+- Session enregistrée : tableau de bord si un programme existe (`ouvrirSession`).
 - Déconnecté : accueil, avec le bouton « Se connecter », sans questionnaire.
 - À la connexion, un compte qui a déjà un programme le garde, même s'il a refait le questionnaire. Sans programme ni réponses, il passe par le questionnaire.
 - Mot de passe oublié : le lien connecte la personne, puis `recuperationMdp` impose l’écran « Nouveau mot de passe » avant l’accueil (sinon elle arrivait connectée sans l’avoir changé).
-- Non-Pro qui démarre une séance : elle est offerte s'il n'a encore aucune séance faite (compté dans `seances`), sinon page d'abonnement.
+- Non-Pro qui a déjà un programme (comptes d'avant le 17 décembre 2026) : une séance est offerte s'il n'a encore aucune séance faite (compté dans `seances`), sinon page d'abonnement.
 
 ## Ami invité
-Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStorage) et dans l'adresse, pour survivre à « Ouvrir dans Safari », puis activé à la création du compte par la fonction `invitation`. Ce lien contourne le cache du service worker (`navigateFallbackDenylist`), car une ancienne version l'ignorerait. Rouvrir le lien une fois connecté active aussi l'accès. Pas de page d'abonnement ni de carte. Sur iPhone, le code n'existe que dans Safari : créer le compte avant d'installer l'app, donc pas de bloc d'installation sur l'accueil. À la fin de l'accès, retour à la page d'abonnement, avec l'essai de 7 jours encore disponible.
+Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStorage) et dans l'adresse, pour survivre à « Ouvrir dans Safari », puis activé à la création du compte par la fonction `invitation`. Ce lien contourne le cache du service worker (`navigateFallbackDenylist`), car une ancienne version l'ignorerait. Rouvrir le lien une fois connecté active aussi l'accès. Pas de page d'abonnement ni de carte. Sur iPhone, le code n'existe que dans Safari : créer le compte avant d'installer l'app, donc pas de bloc d'installation sur l'accueil. À la fin de l'accès, retour à la page d'abonnement, avec l'essai de 3 jours encore disponible.
 
 ## Fonctions réservées au Pro, ajoutées pour la rétention
 - Séance : le bouton de lancement passe par « Forme du jour », puis `launchSeance`. La note d'adaptation s'affiche sur l'animation, à la première série.
@@ -47,5 +51,5 @@ Lien `?invitation=CODE` : le code est gardé dans `voltra_invitation` (localStor
 
 ## Statistiques (PostHog)
 - Tout passe par `src/analytics.js`, lancé dans `src/main.tsx`. Clé `VITE_POSTHOG_KEY` (vide = rien n'est envoyé), serveur EU `VITE_POSTHOG_HOST`. Pas d'enregistrement de session, aucune donnée de santé (poids, âge, taille, douleurs) dans les events.
-- Funnel : `signup_started` (bouton de l'accueil) → `signup_completed` (code à 6 chiffres validé, ou 1re connexion après le lien de confirmation sans programme ; pas une simple reconnexion) → `program_generated` (`startGeneration`) → `paywall_viewed` (`PricingScreen`, provenance onboarding/app) → `subscribe_clicked` (plan) → `subscription_completed` (retour `?paid=true`, une fois par `session_id` grâce à `voltra_evt_*` en localStorage). Une « page vue » par écran (propriété `ecran`). `reinitialiser()` au logout.
+- Funnel : `signup_started` (bouton de l'accueil) → `signup_completed` (code à 6 chiffres validé, ou 1re connexion après le lien de confirmation sans programme ; pas une simple reconnexion) → `paywall_viewed` (`PricingScreen`, provenance onboarding/app) → `paywall_offer_viewed` (offre de rattrapage) → `subscribe_clicked` (plan, offre) → `subscription_completed` (retour `?paid=true`, une fois par `session_id` grâce à `voltra_evt_*` en localStorage) → `program_generated` (`startGeneration`). Une « page vue » par écran (propriété `ecran`). `reinitialiser()` au logout.
 - Consentement : `voltra_analytics` = "refuse" coupe tout ; `couperTracking()` / `autoriserTracking()` prêts pour un futur bandeau RGPD.

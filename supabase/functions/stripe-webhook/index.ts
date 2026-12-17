@@ -35,7 +35,7 @@ async function verifyStripeSignature(body: string, header: string | null, secret
   return v1.some((x) => safeEqual(x, hex));
 }
 
-// E-mail envoyé 3 jours avant la fin de l'essai
+// E-mail envoyé 3 jours avant la fin de l'essai : avec un essai de 3 jours, il part donc dès l'inscription
 async function envoyerRappelEssai(abonnement: any) {
   const cle = Deno.env.get("RESEND_API_KEY");
   if (!cle) { console.warn("RESEND_API_KEY absente : rappel non envoyé"); return; }
@@ -44,9 +44,14 @@ async function envoyerRappelEssai(abonnement: any) {
   });
   const client = await res.json();
   if (!client?.email) { console.warn("Client sans e-mail :", abonnement.customer); return; }
-  const annuel = abonnement.items?.data?.[0]?.price?.recurring?.interval === "year";
+  const prix = abonnement.items?.data?.[0]?.price;
+  const annuel = prix?.recurring?.interval === "year";
   const date = new Date(abonnement.trial_end * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
-  const montant = annuel ? "56,24 € pour ta première année" : "14,99 € par mois";
+  // Montant lu chez Stripe : anciens essais (74,99 € avec -25 %) et offre de rattrapage (59,99 € avec -20 €)
+  const enEuros = (centimes: number) => `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
+  const remise = !!abonnement.discount || abonnement.discounts?.length > 0;
+  const premier = prix?.unit_amount === 7499 ? 5624 : annuel && remise ? prix.unit_amount - 2000 : prix?.unit_amount;
+  const montant = annuel ? (premier < prix.unit_amount ? `${enEuros(premier)} pour ta première année, puis ${enEuros(prix.unit_amount)} par an` : `${enEuros(premier)} par an`) : `${enEuros(premier)} par mois`;
   const envoi = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },

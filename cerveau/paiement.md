@@ -1,22 +1,24 @@
 # Paiement
 
 ## Offres
-- **Offre depuis le 8 décembre 2026 (choix de Waner, inspirée de Hormozi)** : plan complet visible et 1re séance guidée offerte, sans carte. Ensuite paiement direct, sans essai. Garantie « satisfait ou remboursé 14 jours », qui est la rétractation déjà en place. Les essais de 7 jours en cours continuent chez Stripe.
-- Mensuel : 14,99 €/mois, sans promotion.
-- Annuel : 74,99 €/an, sélectionné par défaut, affiché 6,25 €/mois avec le badge -58 %. Première année à 56,24 € (-25 %), puis 74,99 €.
+- **Offre depuis le 17 décembre 2026 (choix de Waner)** : on paie dès le premier jour, page d'abonnement bloquante à la fin du questionnaire. Essai de 3 jours sur l'annuel seulement, une fois par adresse e-mail (`JOURS_ESSAI` dans `src/App.jsx` et `stripe-checkout`). Garantie 14 jours conservée, c'est la rétractation déjà en place.
+- Mensuel : 9,99 €/mois, sans essai. Les abonnés d'avant gardent leur prix (14,99 € et 74,99 €).
+- Annuel : 59,99 €/an, sélectionné par défaut (5 €/mois, badge -50 % par rapport à 12 mois payés au mois).
+- Offre de rattrapage : en fermant la page d'abonnement, ou au retour de Stripe sans payer (`?annule=1`), 1re année à 39,99 €, essai compris. Seulement pour qui n'a jamais été abonné. Pas de faux compte à rebours.
 - Coach sans plafond de messages pour l'instant.
 
 ## Stripe (compte `acct_1TgqdU8P7FaKivct`)
-- Prix réels : mensuel `price_1UY4vx8P7FaKivctS2lES6I0`, annuel `price_1UY4vE8P7FaKivcttzImHDEx`.
+- Prix réels : à créer par Waner, ids à mettre dans `stripe-checkout` (tant que « COLLE_ICI » y est, le paiement est refusé). Anciens prix : mensuel `price_1UY4vx8P7FaKivctS2lES6I0`, annuel `price_1UY4vE8P7FaKivcttzImHDEx`.
 - Prix de test : mensuel `price_1Tkhvu8P7FaKivct2II0H82c`, annuel `price_1UY4c18P7FaKivctBlZDe1eL`.
-- Coupons : `WELCOME25_ESSAI` (-25 %, 1 mois, pour tomber sur le premier vrai paiement et pas sur la facture à 0 €), `RETENTION30`, `RETENTION30_YEAR`.
+- Coupons : `RATTRAPAGE20` (-20 €, 1 mois, pour tomber sur le premier vrai paiement et pas sur la facture à 0 €), `WELCOME25_ESSAI` (ancienne offre), `RETENTION30`, `RETENTION30_YEAR`.
 - Webhook `we_1UXJEO8P7FaKivctWllgO6zr` « Voltra production », 5 événements dont `customer.subscription.trial_will_end`.
 
 ## Comportement
 - `stripe-checkout` prend le compte et l'e-mail dans le jeton de connexion, jamais dans ce qu'envoie le navigateur.
 - La page Stripe est habillée depuis `stripe-checkout` (fond sombre, bouton vert, icône, phrase « rien n'est prélevé aujourd'hui »), choix A de Waner le 24 novembre 2026. Si Stripe refuse cet habillage, la session est recréée sans lui.
-- `stripe-checkout` ne met plus d'essai. `action: "eligibilite"` répond toujours `essai: false`, pour les anciennes versions de l'app restées en cache.
-- Page d'abonnement : comparaison avec un préparateur physique (~200 €/mois, jamais en prix barré, car ce n'est pas un ancien prix), ce que débloque Pro, garantie 14 jours.
+- `action: "eligibilite"` répond `essaiAnnuel` ; `essai` reste faux pour les anciennes versions de l'app en cache, qui annonceraient 7 jours.
+- Avec 3 jours d'essai, Stripe envoie `trial_will_end` dès l'inscription : l'e-mail de rappel part donc ce jour-là, avec la date et le montant lus chez Stripe.
+- Page d'abonnement : le plan avec sa date, 3 bénéfices, 2 offres, un bouton. Le montant et la date du premier paiement sont écrits sous le bouton.
 - `checkout.session.completed` passe `profiles.is_pro` à vrai, `customer.subscription.deleted` à faux. Répond 500 en cas d'échec pour que Stripe réessaie.
 - **Une résiliation arrive de Stripe avec `cancel_at`, et `cancel_at_period_end` reste faux** : tester les deux champs (`stripe-portal`). Réactiver : vider `cancel_at`.
 - Pas de rappel de fin d'essai si l'abonnement est déjà résilié (`stripe-webhook`).
