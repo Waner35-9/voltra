@@ -3031,6 +3031,7 @@ function PricingScreen({ programme, cible, invitationErreur, seanceFaite, onBack
   const [loading, setLoading] = useState(false);
   const [stripeError, setStripeError] = useState("");
   const [essai, setEssai] = useState(null); // null tant que le serveur n'a pas répondu
+  const [conditions, setConditions] = useState(false);
   const [offre, setOffre] = useState(false);
   const annuel = selected === "annual";
   const aDate = cible?.date && !cible.open && joursAvant(cible.date) >= 0;
@@ -3053,6 +3054,13 @@ function PricingScreen({ programme, cible, invitationErreur, seanceFaite, onBack
       setEssai(!!d.essaiAnnuel);
       if (d.essaiAnnuel && offreOuverte) ouvrirOffre();
     }).catch(() => setEssai(false));
+  }, []);
+
+  // Retour de Stripe par le geste retour : Safari réaffiche la page figée, bouton bloqué sur « Ouverture du paiement... »
+  useEffect(() => {
+    const auRetour = (e) => { if (e.persisted) setLoading(false); };
+    window.addEventListener("pageshow", auRetour);
+    return () => window.removeEventListener("pageshow", auRetour);
   }, []);
 
   const ouvrirOffre = () => { setStripeError(""); setOffre(true); suivre("paywall_offer_viewed", { provenance }); }; // analytics
@@ -3121,8 +3129,9 @@ function PricingScreen({ programme, cible, invitationErreur, seanceFaite, onBack
       <p style={{ ...petit, marginTop: 12, color: DS.colors.textPrimary, fontWeight: 600 }}>
         {annuel && essai ? `0 € aujourd'hui, puis 59,99 € par an à partir du ${finEssai}, sauf si tu annules avant.` : annuel ? "59,99 € aujourd'hui, puis chaque année." : "9,99 € aujourd'hui, puis chaque mois."}
       </p>
-      <p style={{ ...petit, marginTop: 6 }}>Résiliable en 2 clics. Satisfait ou remboursé pendant 14 jours.</p>
-      <p style={{ ...petit, fontSize: 12, marginTop: 6 }}>L'abonnement doit être souscrit par une personne majeure ou par un parent.</p>
+      {/* Le prix et le renouvellement restent visibles au-dessus ; le reste des conditions s'ouvre d'un tap */}
+      <button onClick={() => setConditions(v => !v)} aria-expanded={conditions} style={{ display: "block", margin: "8px auto 0", padding: 6, background: "none", border: "none", color: DS.colors.textSec, fontSize: 12, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>Conditions de l'offre</button>
+      {conditions && <p style={{ ...petit, fontSize: 12, marginTop: 4 }}>Résiliable en 2 clics depuis ton profil. Satisfait ou remboursé pendant 14 jours, sans justification. L'abonnement doit être souscrit par une personne majeure ou par un parent.</p>}
       {onLogout && <button onClick={onLogout} style={{ display: "block", width: "100%", marginTop: 12, padding: 8, background: "none", border: "none", color: DS.colors.textSec, fontSize: 13, fontFamily: "inherit", cursor: "pointer" }}>Se déconnecter</button>}
 
       {/* Offre de rattrapage : à la fermeture du paywall, ou au retour de Stripe sans avoir payé */}
