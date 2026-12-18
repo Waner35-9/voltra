@@ -16,8 +16,8 @@ const TEST: Record<string, string> = {
 };
 
 const LIVE: Record<string, string> = {
-  monthly: "COLLE_ICI_LE_PRIX_MENSUEL_9_99",
-  annual: "COLLE_ICI_LE_PRIX_ANNUEL_59_99",
+  monthly: "price_1UnxBd8P7FaKivctY2dLJIJo",
+  annual: "price_1UnxBe8P7FaKivct6NA6HxX3",
 };
 
 // Depuis le 17 décembre 2026 : essai de 3 jours sur l'annuel uniquement, une seule fois par adresse e-mail

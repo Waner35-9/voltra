@@ -8,7 +8,7 @@
 - Coach sans plafond de messages pour l'instant.
 
 ## Stripe (compte `acct_1TgqdU8P7FaKivct`)
-- Prix réels : à créer par Waner, ids à mettre dans `stripe-checkout` (tant que « COLLE_ICI » y est, le paiement est refusé). Anciens prix : mensuel `price_1UY4vx8P7FaKivctS2lES6I0`, annuel `price_1UY4vE8P7FaKivcttzImHDEx`.
+- Prix réels (créés le 18/12/2026) : mensuel 9,99 € `price_1UnxBd8P7FaKivctY2dLJIJo`, annuel 59,99 € `price_1UnxBe8P7FaKivct6NA6HxX3`. Anciens prix, gardés pour les abonnés déjà inscrits : mensuel `price_1UY4vx8P7FaKivctS2lES6I0`, annuel `price_1UY4vE8P7FaKivcttzImHDEx`.
 - Prix de test : mensuel `price_1Tkhvu8P7FaKivct2II0H82c`, annuel `price_1UY4c18P7FaKivctBlZDe1eL`.
 - Coupons : `RATTRAPAGE20` (-20 €, 1 mois, pour tomber sur le premier vrai paiement et pas sur la facture à 0 €), `WELCOME25_ESSAI` (ancienne offre), `RETENTION30`, `RETENTION30_YEAR`.
 - Webhook `we_1UXJEO8P7FaKivctWllgO6zr` « Voltra production », 5 événements dont `customer.subscription.trial_will_end`.

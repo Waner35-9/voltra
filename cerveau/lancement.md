@@ -9,7 +9,7 @@
 - [ ] Tester le bilan de la semaine à partir du lundi suivant une séance.
 
 ## Waner : nouvelle offre (avant de pousser l'app)
-- [ ] Créer dans Stripe les prix 9,99 €/mois et 59,99 €/an et le coupon `RATTRAPAGE20`, puis coller `stripe-checkout`, `stripe-webhook` et `rappels` dans Supabase.
+- [ ] Coller `stripe-checkout`, `stripe-webhook` et `rappels` dans Supabase, puis pousser l'app (les prix et le coupon Stripe sont créés).
 - [ ] Activer la connexion Google (et Apple si compte développeur) dans Supabase.
 
 ## Waner : avant d'envoyer le lien d'invitation
